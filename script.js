@@ -557,18 +557,33 @@ function readEstimateMileage(data) {
     : miles;
 }
 
-function suggestedDriveShare(data) {
+function readEstimateWaypoints(data) {
+  const pickup = String(data.get("pickup") || "").trim();
+  const destination = String(data.get("dropoff") || "").trim();
+  if (!pickup || !destination || data.get("tripType") === "shuttlehire") return [];
+  const roundTrip = data.get("tripDirection") === "roundTrip";
+  const stops = readTripStops(data, roundTrip);
+  const points = [pickup, ...stops.filter((stop) => stop.leg === "outbound").map((stop) => stop.location), destination];
+  if (roundTrip) {
+    points.push(...stops.filter((stop) => stop.leg === "return").map((stop) => stop.location));
+    points.push(String(data.get("finalDropoff") || "").trim() || pickup);
+  }
+  return points;
+}
+
+function suggestedDriveShare(data, mappedMinutes) {
   const roundTrip = data.get("tripDirection") === "roundTrip";
   const stopMinutes = readTripStops(data, roundTrip).reduce((sum, stop) => sum + stop.stay, 0)
     + (roundTrip ? Math.max(0, Number(data.get("destinationStay")) || 0) : 0);
   const miles = readEstimateMileage(data);
-  if (!(stopMinutes > 0 && miles > 0)) return null;
+  const hasMappedTime = Number.isFinite(mappedMinutes) && mappedMinutes > 0;
+  if (!hasMappedTime && !(stopMinutes > 0 && miles > 0)) return null;
 
   // Without live routing, use a rough 25 mph assumption and keep the result optional.
-  const drivingMinutes = Math.max(1, Math.round(miles * 60 / 25));
+  const drivingMinutes = hasMappedTime ? mappedMinutes : Math.max(1, Math.round(miles * 60 / 25));
   const totalMinutes = Math.max(Number(data.get("hours")) * 60, drivingMinutes + stopMinutes);
   const share = Math.min(100, Math.max(25, 25 * Math.round(4 * drivingMinutes / totalMinutes)));
-  return { share, drivingMinutes, stopMinutes };
+  return { share, drivingMinutes, stopMinutes, hasMappedTime };
 }
 
 if (estimateForm && estimateResult) {
@@ -587,8 +602,11 @@ if (estimateForm && estimateResult) {
   const paceSuggestionText = estimateForm.querySelector("[data-pace-suggestion-text]");
   const applyPaceButton = estimateForm.querySelector("[data-apply-pace]");
   const inlineEstimate = estimateForm.querySelector("[data-estimate-inline]");
+  const mappedNote = estimateForm.querySelector("[data-google-route-note]");
+  const mappedAttribution = estimateForm.querySelector("[data-google-route-attribution]");
   const estimateStops = setupTripStops(estimateForm, () => tripTypeInput?.value !== "shuttlehire" && getTripDirection() === "roundTrip");
   let hasCalculatedEstimate = false;
+  let mappedRoute = null;
   const shuttleHireTermField = estimateForm.querySelector(
     "[data-estimate-shuttle-term]"
   );
@@ -721,12 +739,14 @@ if (estimateForm && estimateResult) {
       });
     }
     const suggestion = valid && tripTypeInput?.value !== "shuttlehire"
-      ? suggestedDriveShare(new FormData(estimateForm))
+      ? suggestedDriveShare(new FormData(estimateForm), mappedRoute?.minutes)
       : null;
     if (paceSuggestion) paceSuggestion.hidden = !suggestion;
     if (suggestion && paceSuggestionText && applyPaceButton) {
-      const { share, drivingMinutes, stopMinutes } = suggestion;
-      paceSuggestionText.textContent = `Suggested: ${share}% driving. Roughly ${drivingMinutes} min on the road (based on mileage) plus ${stopMinutes} min at stops.`;
+      const { share, drivingMinutes, stopMinutes, hasMappedTime } = suggestion;
+      const source = hasMappedTime ? "Google Maps" : "based on mileage";
+      const stopsText = stopMinutes ? ` plus ${stopMinutes} min at stops` : "";
+      paceSuggestionText.textContent = `Suggested: ${share}% driving. About ${drivingMinutes} min on the road (${source})${stopsText}.`;
       applyPaceButton.textContent = `Use ${share}% driving`;
     }
   }
@@ -974,12 +994,44 @@ if (estimateForm && estimateResult) {
     });
   });
   applyPaceButton?.addEventListener("click", () => {
-    const suggestion = suggestedDriveShare(new FormData(estimateForm));
+    const suggestion = suggestedDriveShare(new FormData(estimateForm), mappedRoute?.minutes);
     if (!suggestion || !activityLevelInput) return;
     activityLevelInput.value = String(suggestion.share);
     activityLevelInput.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  function refreshEstimate() {
+  estimateForm.addEventListener("bpv:route-measured", ({ detail }) => {
+    const data = new FormData(estimateForm);
+    const signature = JSON.stringify(readEstimateWaypoints(data));
+    if (detail.signature !== signature || !milesInput || !totalMilesInput) return;
+    const miles = Math.ceil(detail.distanceMeters / 1609.344);
+    const minutes = Math.max(1, Math.round(detail.durationMillis / 60000));
+    const roundTrip = getTripDirection() === "roundTrip";
+    if (!Number.isFinite(miles) || !Number.isFinite(minutes) || miles < 0 || miles > (roundTrip ? 600 : 300)) {
+      if (mappedNote) mappedNote.textContent = "This route is outside the estimator's range. Request a detailed quote for your itinerary.";
+      return;
+    }
+    totalMilesInput.checked = roundTrip;
+    milesInput.value = String(miles);
+    syncRouteFields();
+    mappedRoute = { signature, minutes };
+    if (mappedNote) mappedNote.textContent = `About ${miles} ${miles === 1 ? "mile" : "miles"} and ${minutes} min driving.`;
+    if (mappedAttribution) mappedAttribution.hidden = false;
+    refreshEstimate();
+  });
+
+  function refreshEstimate(event) {
+    if (mappedRoute) {
+      const routeChanged = JSON.stringify(readEstimateWaypoints(new FormData(estimateForm))) !== mappedRoute.signature;
+      const manualMiles = event?.target === milesInput || event?.target === totalMilesInput;
+      if (routeChanged || manualMiles) {
+        mappedRoute = null;
+        if (routeChanged && !manualMiles) milesInput.value = "";
+        if (mappedAttribution) mappedAttribution.hidden = true;
+        if (mappedNote) mappedNote.textContent = routeChanged && !manualMiles
+          ? "Route changed. Get driving miles again or enter mileage manually."
+          : "";
+      }
+    }
     const valid = estimateForm.matches(":valid");
     syncEstimateInputs(valid);
     if (hasCalculatedEstimate) {

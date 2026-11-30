@@ -1,0 +1,157 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.resolve(__dirname, "..");
+const origin = "https://bpv-maps.test";
+const mime = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".webp": "image/webp" };
+const mapsSdk = `
+  window.mapsRequests = { places: [], routes: [] };
+  window.google = { maps: { importLibrary: async (name) => name === "places" ? {
+    AutocompleteSessionToken: class {},
+    AutocompleteSuggestion: {
+      async fetchAutocompleteSuggestions(request) {
+        window.mapsRequests.places.push(request.input);
+        if (request.input === "Service down") throw Error("Lookup unavailable");
+        if (!request.input.toLowerCase().startsWith("td gar")) return { suggestions: [] };
+        return {
+          suggestions: [{
+            placePrediction: {
+              text: { toString: () => "TD Garden, Legends Way, Boston, MA" },
+              placeId: "mock-garden",
+              toPlace: () => ({
+                async fetchFields({ fields }) {
+                  if (!fields.includes("formattedAddress")) throw Error("Missing address field");
+                  this.formattedAddress = "100 Legends Way, Boston, MA 02114";
+                  this.addressComponents = [{ types: ["street_number"] }];
+                },
+              }),
+            },
+          }],
+        };
+      },
+    },
+  } : { Route: {
+    async computeRoutes(request) {
+      window.mapsRequests.routes.push(request);
+      if (request.origin === "Route unavailable") throw Error("No route");
+      return { routes: [{ distanceMeters: 79500, durationMillis: 2160000 }] };
+    },
+  } } } };
+  window.bpvMapsReady();
+`;
+
+async function run(browser, viewport, enabled) {
+  const mobile = viewport.width < 600;
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(9000);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    let mapsLoads = 0;
+    await context.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.hostname === "maps.googleapis.com" && url.pathname === "/maps/api/js") {
+        mapsLoads++;
+        return route.fulfill({ contentType: "text/javascript", body: mapsSdk });
+      }
+      if (url.origin !== origin) return route.fulfill({ body: "" });
+      if (url.pathname === "/api/maps-config") {
+        return route.fulfill({ json: enabled ? { enabled: true, key: "mock-public-browser-key" } : { enabled: false } });
+      }
+      const file = path.resolve(root, `.${url.pathname === "/" ? "/index.html" : url.pathname}`);
+      if (!file.startsWith(root + path.sep)) return route.fulfill({ status: 404 });
+      try {
+        return route.fulfill({ body: await fs.readFile(file), contentType: mime[path.extname(file)] });
+      } catch {
+        return route.fulfill({ status: 404 });
+      }
+    });
+
+    await page.goto(origin);
+    await page.addStyleTag({ content: "html { scroll-behavior: auto !important; }" });
+    const quote = page.locator("#quoteForm");
+    const pickup = quote.locator('[name="pickup"]');
+    const routeControls = page.locator("[data-google-route]");
+    if (!enabled) {
+      assert.equal(await routeControls.isVisible(), false);
+      await pickup.fill("TD Garden");
+      assert.equal(await pickup.getAttribute("list"), "ride-locations");
+      assert.equal(await pickup.inputValue(), "TD Garden");
+      assert.equal(mapsLoads, 0);
+      console.log("No configuration: built-in suggestions and manual entry remain available");
+      return;
+    }
+
+    await page.locator("[data-google-quote-notice]").waitFor();
+    assert.equal(mapsLoads, 0);
+    await pickup.fill("TD Garden");
+    const prediction = page.getByRole("option", { name: "TD Garden, Legends Way, Boston, MA" });
+    await prediction.waitFor();
+    if (mobile) {
+      await prediction.tap();
+    } else {
+      await pickup.press("ArrowDown");
+      await pickup.press("Enter");
+    }
+    await page.waitForFunction(() => document.querySelector('#quoteForm [name="pickup"]').value.startsWith("100 Legends"));
+    await pickup.fill("Service down");
+    await page.waitForFunction(() => document.querySelector('#quoteForm [name="pickup"]').getAttribute("list") === "ride-locations");
+    assert.equal(await pickup.inputValue(), "Service down");
+
+    const estimator = page.locator("#estimateForm");
+    await estimator.locator('[name="tripType"]').selectOption("other");
+    await estimator.locator(".segment-option").filter({ hasText: "Round trip" }).click();
+    await estimator.locator("[data-estimate-route] summary").click();
+    await estimator.locator('[name="pickup"]').fill("33 Arch Street, Boston, MA");
+    await estimator.locator('[name="dropoff"]').fill("TD Garden");
+    await prediction.click();
+    await page.waitForFunction(() => document.querySelector('#estimateForm [name="dropoff"]').value.startsWith("100 Legends"));
+    await estimator.locator('[name="finalDropoff"]').fill("445 Hanover St, Boston, MA");
+    await estimator.locator("[data-add-stop]").click();
+    const stop = estimator.locator("[data-stop]");
+    await stop.locator('[name="stopLocation"]').fill("214 Charles St, Boston, MA");
+    await stop.locator('[name="stopLeg"]').selectOption("return");
+    await stop.locator('[name="stopStay"]').fill("90");
+    const button = estimator.getByRole("button", { name: "Get driving miles" });
+    await button.click();
+    await page.waitForFunction(() => document.querySelector('[name="miles"]').value === "50");
+    assert.equal(await estimator.locator('[name="totalRouteMiles"]').isChecked(), true);
+    const route = await page.evaluate(() => window.mapsRequests.routes.at(-1));
+    assert.equal(route.origin, "33 Arch Street, Boston, MA");
+    assert.equal(route.destination, "445 Hanover St, Boston, MA");
+    assert.deepEqual(route.intermediates.map((stop) => stop.location), ["places/mock-garden", "214 Charles St, Boston, MA"]);
+    assert.equal(route.routingPreference, "TRAFFIC_UNAWARE");
+    assert.deepEqual(route.fields, ["distanceMeters", "durationMillis"]);
+    assert.match(await estimator.locator("[data-pace-suggestion-text]").textContent(), /36 min on the road \(Google Maps\).*90 min/);
+    await estimator.locator('[name="hours"]').fill("5");
+    assert.equal(await page.evaluate(() => window.mapsRequests.routes.length), 1);
+    await estimator.locator('[name="pickup"]').fill("Route unavailable");
+    assert.equal(await estimator.locator('[name="miles"]').inputValue(), "");
+    await button.click();
+    await page.getByText("Driving miles are unavailable. You can still enter mileage manually.").waitFor();
+    await estimator.locator('[name="miles"]').fill("24");
+    assert.equal(await estimator.evaluate((el) => el.checkValidity()), true);
+    assert.equal(mapsLoads, 1);
+    assert.deepEqual(errors, []);
+    console.log(`${viewport.width}px: suggestions, manual fallback, ordered round-trip mileage, and driving-time estimate passed`);
+  } finally {
+    await context.close();
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    await run(browser, { width: 1440, height: 900 }, false);
+    await run(browser, { width: 1440, height: 900 }, true);
+    await run(browser, { width: 390, height: 844 }, true);
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

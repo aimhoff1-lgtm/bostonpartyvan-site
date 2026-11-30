@@ -44,6 +44,7 @@ async function main() {
           return route.fulfill({ json: { success: true } });
         }
         if (url === `${origin}/api/quote-receipt`) return route.fulfill({ json: { success: true } });
+        if (url === `${origin}/api/maps-config`) return route.fulfill({ json: { enabled: false } });
         if (url.startsWith(origin + "/") || /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url)) return route.continue();
         return route.fulfill({ status: 200, body: "" });
       });
@@ -342,7 +343,7 @@ async function main() {
           assert.equal(details.canonical, canonical, pathname);
           assert.ok(details.title && details.description, pathname);
           assert.ok(details.schema.length, pathname);
-          const version = pathname === "/" ? "1.6.13-itineraries" : "1.6.3-inquiries";
+          const version = pathname === "/" ? "1.6.14-maps" : "1.6.3-inquiries";
           assert.ok(details.scripts.some((src) => src.endsWith(`script.js?v=${version}`)), pathname);
         }
         console.log(`Checked ${urls.length} sitemap pages, canonical URLs, structured data, and current tracking assets`);

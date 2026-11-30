@@ -405,14 +405,14 @@
       href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..900;1,900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=1.6.13-itineraries" />
+    <link rel="stylesheet" href="style.css?v=1.6.14-maps" />
     <link rel="stylesheet" href="assets/vendor/photoswipe-5.4.4/dist/photoswipe.css" />
     <link rel="stylesheet" href="assets/gallery-viewer.css?v=1.6.12" />
     <script defer src="assets/vendor/photoswipe-5.4.4/dist/umd/photoswipe.umd.min.js"></script>
     <script defer src="assets/gallery-viewer.js?v=1.6.12"></script>
   </head>
   <body>
-    <div class="version-tag" title="Site version">V1.6.13</div>
+    <div class="version-tag" title="Site version">V1.6.14</div>
 
     <header class="site-header">
       <div class="top-strip">
@@ -1172,6 +1172,12 @@
                 <div class="trip-stop-list" data-stop-list></div>
                 <button class="route-action" type="button" data-add-stop>+ Add stop</button>
               </div>
+              <div class="maps-route" data-google-route hidden>
+                <button class="route-action" type="button" data-google-mileage>Get driving miles</button>
+                <p class="field-hint" data-google-route-note role="status"></p>
+                <span class="maps-attribution" data-google-route-attribution translate="no" hidden>Google Maps</span>
+                <p class="field-hint">Location lookup uses Google Maps. <a href="maps-privacy.html" target="_blank" rel="noopener">Privacy and terms</a></p>
+              </div>
             </details>
             <div class="estimate-hours">
               <label id="estimateHoursLabel" for="estimateHours" data-estimate-hours-label>Hours needed</label>
@@ -1770,6 +1776,9 @@
             <div class="trip-stop-list" data-stop-list></div>
             <button class="route-action" type="button" data-add-stop>+ Add stop</button>
           </div>
+          <p class="field-hint full" data-google-quote-notice hidden>
+            Location suggestions use Google Maps. <a href="maps-privacy.html" target="_blank" rel="noopener">Privacy and terms</a>
+          </p>
           <details class="quote-details full" data-quote-details>
             <summary>
               <span>Add timing and trip details</span>
@@ -2020,6 +2029,7 @@
           <p><a href="services/shuttle-van-for-hire/">Shuttle Van for Hire</a></p>
           <p><a href="shop.html">Store</a></p>
           <p><a href="photos.html">Photos</a></p>
+          <p><a href="maps-privacy.html">Maps privacy and terms</a></p>
           <p>Private inquiries through our secure form</p>
         </div>
         <div>
@@ -2104,6 +2114,7 @@
       </fieldset>
     </template>
 
-    <script src="script.js?v=1.6.13-itineraries"></script>
+    <script src="script.js?v=1.6.14-maps"></script>
+    <script defer src="assets/maps-planner.js?v=1.6.14"></script>
   </body>
 </html>

@@ -271,6 +271,14 @@ export default {
       return handleQuoteReceipt(request, env);
     }
 
+    if (url.pathname === "/api/maps-config" && request.method === "GET") {
+      const key = env.GOOGLE_MAPS_BROWSER_KEY;
+      return Response.json(
+        typeof key === "string" && /^AIza[\w-]{35}$/.test(key) ? { enabled: true, key } : { enabled: false },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     const eventApiResponse = await handleEventApi(request, env, ctx, url);
     if (eventApiResponse) return eventApiResponse;
 

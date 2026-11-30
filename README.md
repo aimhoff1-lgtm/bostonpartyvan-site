@@ -140,3 +140,25 @@ The viewer uses the locally hosted PhotoSwipe 5.4.4 browser distribution and
 its included MIT license. Run `node tests/gallery-viewer.browser.cjs` with
 Playwright and Chrome installed to check the local files on desktop and with
 touch gestures. Set `BPV_TEST_ORIGIN` to check the public gallery instead.
+
+### Google Maps in the Quote and Estimate Forms
+
+Without a configured key, location fields keep their built-in suggestions and
+all addresses and mileage can be entered manually. To turn on live lookup:
+
+1. Select a billing-enabled BPV project in Google Cloud. Enable **Maps
+   JavaScript API**, **Places API (New)**, and **Routes API**.
+2. Create a dedicated **browser** key. Restrict it to the BPV website origins
+   (`https://www.bostonpartyvan.com` and `https://bostonpartyvan.com`) and only
+   those three APIs. Apply usage quotas and billing alerts before activation.
+3. In Cloudflare, add the restricted key to the production
+   `bostonpartyvan-site` Worker's **Variables and Secrets** as
+   `GOOGLE_MAPS_BROWSER_KEY`. Do not use a server key or commit the value.
+   The browser receives this restricted key only to initialize Maps.
+4. Verify suggestions and **Get driving miles** on the public homepage.
+   `file://` previews use the manual fallback, since website key restrictions
+   require an HTTP(S) referrer.
+
+Only location searches and explicitly requested routes use Google. The site
+requests only address details and road distance/time, uses no live traffic,
+and leaves the estimator's rates and manual fields unchanged.

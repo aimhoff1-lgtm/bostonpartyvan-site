@@ -1,5 +1,11 @@
 # Release Notes
 
+## V1.6.14 - Optional Google Maps Lookup
+
+### Changed
+- Enable Google location suggestions and driving mileage when a restricted BPV browser key is configured
+- Apply road mileage and driving time without changing the rate formula or requiring Google for an inquiry
+
 ## V1.6.13 - Trip Stops and Live Estimates
 
 ### Changed
