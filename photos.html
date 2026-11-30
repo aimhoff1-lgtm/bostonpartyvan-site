@@ -63,12 +63,16 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="style.css?v=1.6.7-gallery-grid" />
+    <link rel="stylesheet" href="assets/vendor/photoswipe-5.4.4/dist/photoswipe.css" />
+    <link rel="stylesheet" href="assets/gallery-viewer.css?v=1.6.12" />
+    <script defer src="assets/vendor/photoswipe-5.4.4/dist/umd/photoswipe.umd.min.js"></script>
+    <script defer src="assets/gallery-viewer.js?v=1.6.12"></script>
   </head>
   <body class="photos-page">
     <div class="bg-orb bg-orb-a"></div>
     <div class="bg-orb bg-orb-b"></div>
     <div class="noise-layer"></div>
-    <div class="version-tag" title="Site version">V1.6.1</div>
+    <div class="version-tag" title="Site version">V1.6.12</div>
 
     <header class="site-header">
       <div class="top-strip">
@@ -112,24 +116,24 @@
         </div>
         <p class="holiday-availability">Unavailable December 25, 2026 through January 4, 2027.</p>
       </section>
-      <section class="van-gallery" aria-label="Exterior and interior photographs of our van">
+      <section class="van-gallery" data-photo-gallery="van" aria-label="Exterior and interior photographs of our van">
         <figure class="van-gallery-front">
-          <a href="assets/images/van-2026/exterior-retouched.webp" target="_blank" rel="noopener noreferrer" aria-label="Open full exterior photo">
+          <a href="assets/images/van-2026/exterior-retouched.webp" data-gallery-image>
             <img src="assets/images/van-2026/exterior-retouched.webp" alt="Our black high-roof Mercedes-Benz Sprinter, front three-quarter view" width="1536" height="1024" fetchpriority="high" />
           </a>
         </figure>
         <figure>
-          <a href="assets/images/van-2026/interior-retouched.webp" target="_blank" rel="noopener noreferrer" aria-label="Open full side-entry interior photo">
+          <a href="assets/images/van-2026/interior-retouched.webp" data-gallery-image>
             <img src="assets/images/van-2026/interior-retouched.webp" alt="View through the sliding door showing passenger seats, armrests, and seat belts" width="1086" height="1448" loading="lazy" />
           </a>
         </figure>
         <figure>
-          <a href="assets/images/van-2026/cabin-original.webp" target="_blank" rel="noopener noreferrer" aria-label="Open full passenger cabin photo">
+          <a href="assets/images/van-2026/cabin-original.webp" data-gallery-image>
             <img src="assets/images/van-2026/cabin-original.webp" alt="Original photograph of the actual passenger cabin and rear seating rows" width="768" height="1024" loading="lazy" />
           </a>
         </figure>
         <figure>
-          <a href="assets/images/van-2026/rear-original.webp" target="_blank" rel="noopener noreferrer" aria-label="Open full rear exterior photo">
+          <a href="assets/images/van-2026/rear-original.webp" data-gallery-image>
             <img src="assets/images/van-2026/rear-original.webp" alt="Rear three-quarter view of our black Sprinter" width="768" height="1024" loading="lazy" />
           </a>
         </figure>

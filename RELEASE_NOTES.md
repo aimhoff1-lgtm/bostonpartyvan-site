@@ -1,5 +1,12 @@
 # Release Notes
 
+## V1.6.12 - Photo Viewer
+
+### Changed
+- View van photos without leaving the gallery, with swipe navigation, zoom, and a visible close control
+- Close the viewer with the browser Back button and keep the previous scroll position
+- Reuse the same viewer for homepage photos and future galleries
+
 ## V1.6.8 - Winter Trip Forms
 
 ### Changed

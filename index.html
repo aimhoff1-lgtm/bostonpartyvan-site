@@ -406,9 +406,13 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="style.css?v=1.6.11-footer" />
+    <link rel="stylesheet" href="assets/vendor/photoswipe-5.4.4/dist/photoswipe.css" />
+    <link rel="stylesheet" href="assets/gallery-viewer.css?v=1.6.12" />
+    <script defer src="assets/vendor/photoswipe-5.4.4/dist/umd/photoswipe.umd.min.js"></script>
+    <script defer src="assets/gallery-viewer.js?v=1.6.12"></script>
   </head>
   <body>
-    <div class="version-tag" title="Site version">V1.6.11</div>
+    <div class="version-tag" title="Site version">V1.6.12</div>
 
     <header class="site-header">
       <div class="top-strip">
@@ -1003,14 +1007,18 @@
           <p>You choose the volume, bass, and lighting. <a href="#quote">Tell us what you want for your event</a> and we'll set it up.</p>
         </div>
         <div class="fleet-grid fleet-grid-single">
-          <article class="fleet-card fleet-card-primary">
+          <article class="fleet-card fleet-card-primary" data-photo-gallery="van">
             <figure class="fleet-media">
-              <img
-                src="assets/images/van-2026/exterior-retouched.webp"
-                alt="Black Mercedes-Benz Sprinter High Roof for Boston Party Van"
-                loading="lazy"
-                decoding="async"
-              />
+              <a href="assets/images/van-2026/exterior-retouched.webp" data-gallery-image>
+                <img
+                  src="assets/images/van-2026/exterior-retouched.webp"
+                  alt="Black Mercedes-Benz Sprinter High Roof for Boston Party Van"
+                  width="1536"
+                  height="1024"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
             </figure>
             <details class="fleet-interior">
               <summary>
@@ -1022,20 +1030,28 @@
               </summary>
               <div class="fleet-interior-gallery" aria-label="Interior photos of the Boston Party Van">
                 <figure class="fleet-interior-media">
-                  <img
-                    src="assets/images/van-2026/cabin-original.webp"
-                    alt="Actual passenger cabin, looking toward the rear rows of black seats"
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <a href="assets/images/van-2026/cabin-original.webp" data-gallery-image>
+                    <img
+                      src="assets/images/van-2026/cabin-original.webp"
+                      alt="Actual passenger cabin, looking toward the rear rows of black seats"
+                      width="768"
+                      height="1024"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </a>
                 </figure>
                 <figure class="fleet-interior-media">
-                  <img
-                    src="assets/images/van-2026/interior-retouched.webp"
-                    alt="Side-entry view of the Boston Party Van interior showing black passenger seats and armrests"
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <a href="assets/images/van-2026/interior-retouched.webp" data-gallery-image>
+                    <img
+                      src="assets/images/van-2026/interior-retouched.webp"
+                      alt="Side-entry view of the Boston Party Van interior showing black passenger seats and armrests"
+                      width="1086"
+                      height="1448"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </a>
                 </figure>
               </div>
             </details>

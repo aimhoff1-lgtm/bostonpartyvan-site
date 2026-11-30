@@ -126,3 +126,17 @@ New campaigns replace previous campaign fields and ad click IDs, internal
 navigation preserves them, and direct returns retain the last attributed source.
 Owner notifications include landing-page context. Submission failures emit
 `quote_form_error`; successful submissions alone emit the lead conversion.
+
+### Photo Galleries
+
+Reuse the gallery styles and deferred scripts from `photos.html` on any page
+with photos. Give each gallery a unique `data-photo-gallery` value and mark
+each full-size photo link with `data-gallery-image`. The linked thumbnail should
+have `alt`, `width`, and `height` attributes. If the thumbnail and original have
+different dimensions, add the original dimensions to the link using
+`data-photo-width` and `data-photo-height`.
+
+The viewer uses the locally hosted PhotoSwipe 5.4.4 browser distribution and
+its included MIT license. Run `node tests/gallery-viewer.browser.cjs` with
+Playwright and Chrome installed to check the local files on desktop and with
+touch gestures. Set `BPV_TEST_ORIGIN` to check the public gallery instead.
