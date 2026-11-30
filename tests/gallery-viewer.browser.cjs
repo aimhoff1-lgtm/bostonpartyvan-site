@@ -76,7 +76,7 @@ async function checkGallery(browser, options, mobile) {
     await viewer.waitFor();
     assert.equal(page.url(), galleryUrl);
     assert.equal(context.pages().length, 1);
-    await verifyPhoto(2, "interior-retouched.webp");
+    await verifyPhoto(2, "sprinter-side-entry.webp");
     const closeBox = await close.boundingBox();
     assert.ok(closeBox.width >= 44 && closeBox.height >= 44 && closeBox.y >= 0);
     if (screenshots) {
@@ -90,7 +90,7 @@ async function checkGallery(browser, options, mobile) {
     }
     await verifyPhoto(3, "cabin-original.webp");
     await tap(viewer.getByRole("button", { name: "Previous photo" }));
-    await verifyPhoto(2, "interior-retouched.webp");
+    await verifyPhoto(2, "sprinter-side-entry.webp");
 
     const fitted = (await activePhoto.boundingBox()).width;
     await tap(viewer.getByRole("button", { name: "Zoom in or out" }));
@@ -115,7 +115,7 @@ async function checkGallery(browser, options, mobile) {
     assert.ok(await trigger.evaluate((el) => document.activeElement === el));
     await page.goForward();
     await viewer.waitFor();
-    await verifyPhoto(2, "interior-retouched.webp");
+    await verifyPhoto(2, "sprinter-side-entry.webp");
     if (mobile) {
       await close.tap();
     } else {

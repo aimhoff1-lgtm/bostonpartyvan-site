@@ -32,8 +32,8 @@ test("seasonal promotion preserves the normal brand, cover, and inquiry flow", (
 test("the gallery retains the first four van photos without visible captions", async () => {
   const sources = [...photos.matchAll(/<img src="(assets\/images\/van-2026\/[^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(sources, [
-    "exterior-retouched.webp",
-    "interior-retouched.webp",
+    "sprinter-front-exterior.webp",
+    "sprinter-side-entry.webp",
     "cabin-original.webp",
     "rear-original.webp",
   ].map((name) => `assets/images/van-2026/${name}`));

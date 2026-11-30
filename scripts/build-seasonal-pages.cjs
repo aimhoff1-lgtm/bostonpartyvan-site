@@ -135,7 +135,7 @@ async function main() {
       ? `<a class="btn btn-ghost" href="${estimate}">Get an estimate</a>`
       : '<a class="btn btn-ghost" href="../../index.html#services">View Trip Options</a>';
     const schema = { "@context": "https://schema.org", "@graph": [
-      { "@type": "Service", "@id": `${url}#service`, name: page.title, url, description: page.description, serviceType: "Private driver-included group transportation", provider: { "@id": `${site}/#business` }, areaServed: ["Greater Boston", "Massachusetts", "New England"], image: `${site}/assets/images/van-2026/exterior-retouched.webp` },
+      { "@type": "Service", "@id": `${url}#service`, name: page.title, url, description: page.description, serviceType: "Private driver-included group transportation", provider: { "@id": `${site}/#business` }, areaServed: ["Greater Boston", "Massachusetts", "New England"], image: `${site}/assets/images/van-2026/sprinter-front-exterior.webp` },
       { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Boston Party Van", item: `${site}/` }, { "@type": "ListItem", position: 2, name: page.short, item: url }] },
       { "@type": "FAQPage", mainEntity: page.faqs.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) }
     ] };
