@@ -847,6 +847,149 @@ a {
   font-weight: 700;
 }
 
+.route-planner {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.route-planner > summary {
+  cursor: pointer;
+}
+
+.route-planner > summary small {
+  color: var(--text-soft);
+}
+
+.route-planner > .route-fields {
+  margin-top: 0.85rem;
+}
+
+.route-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.trip-stops,
+.trip-stop-list {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.route-planner .trip-stops {
+  margin-top: 0.65rem;
+}
+
+.trip-stop-list,
+.trip-stop {
+  width: 100%;
+  min-width: 0;
+}
+
+.trip-stop-list:empty {
+  display: none;
+}
+
+.trip-stop {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.trip-stop legend {
+  padding-inline: 0.3rem;
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.trip-stop [data-remove-stop] {
+  margin-top: 0.65rem;
+}
+
+.route-action,
+.hours-stepper button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-mid);
+  color: var(--brand-sky);
+  cursor: pointer;
+}
+
+.route-action {
+  padding-inline: 0.75rem;
+}
+
+.route-action:hover,
+.hours-stepper button:hover:not(:disabled) {
+  border-color: var(--brand-sky);
+}
+
+.estimate-hours,
+.pace-suggestion {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.hours-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 0.4rem;
+}
+
+.hours-stepper button {
+  font-size: 1.25rem;
+}
+
+.hours-stepper button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hours-stepper input {
+  text-align: center;
+  appearance: textfield;
+}
+
+.hours-stepper input::-webkit-inner-spin-button,
+.hours-stepper input::-webkit-outer-spin-button {
+  appearance: none;
+}
+
+.pace-suggestion {
+  justify-items: start;
+  margin-top: 0.85rem;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.estimate-inline {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .estimate-inline {
+    display: block;
+    color: var(--brand-sky);
+    font-weight: 700;
+  }
+
+  #estimateResult {
+    scroll-margin-block-end: 5rem;
+  }
+}
+
+@media (max-width: 620px) {
+  .route-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .trip-direction,
 .estimate-pace {
   min-width: 0;

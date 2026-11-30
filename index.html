@@ -405,14 +405,14 @@
       href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..900;1,900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=1.6.11-footer" />
+    <link rel="stylesheet" href="style.css?v=1.6.13-itineraries" />
     <link rel="stylesheet" href="assets/vendor/photoswipe-5.4.4/dist/photoswipe.css" />
     <link rel="stylesheet" href="assets/gallery-viewer.css?v=1.6.12" />
     <script defer src="assets/vendor/photoswipe-5.4.4/dist/umd/photoswipe.umd.min.js"></script>
     <script defer src="assets/gallery-viewer.js?v=1.6.12"></script>
   </head>
   <body>
-    <div class="version-tag" title="Site version">V1.6.12</div>
+    <div class="version-tag" title="Site version">V1.6.13</div>
 
     <header class="site-header">
       <div class="top-strip">
@@ -1148,13 +1148,47 @@
               </select>
               <span class="field-hint" data-estimate-sports-plan-hint></span>
             </label>
-            <label>
-              <span data-estimate-hours-label>Hours needed</span>
-              <input type="number" min="3" max="14" step="1" value="4" name="hours" />
-            </label>
+            <details class="route-planner" data-estimate-route>
+              <summary>Pickup, destination, and stops <small>(optional)</small></summary>
+              <div class="route-fields">
+                <label>
+                  Pickup
+                  <input type="text" name="pickup" list="ride-locations" />
+                </label>
+                <label>
+                  Destination
+                  <input type="text" name="dropoff" list="ride-locations" />
+                </label>
+                <label data-estimate-return hidden>
+                  Time at destination (minutes, optional)
+                  <input type="number" name="destinationStay" min="0" step="1" inputmode="numeric" />
+                </label>
+                <label data-estimate-return hidden>
+                  Final drop-off (if different from pickup)
+                  <input type="text" name="finalDropoff" list="ride-locations" />
+                </label>
+              </div>
+              <div class="trip-stops" data-trip-stops>
+                <div class="trip-stop-list" data-stop-list></div>
+                <button class="route-action" type="button" data-add-stop>+ Add stop</button>
+              </div>
+            </details>
+            <div class="estimate-hours">
+              <label id="estimateHoursLabel" for="estimateHours" data-estimate-hours-label>Hours needed</label>
+              <div class="hours-stepper">
+                <button type="button" data-hour-step="-1" aria-label="Decrease hours">&minus;</button>
+                <input id="estimateHours" type="number" min="3" max="14" step="1" value="4" name="hours" inputmode="numeric" required />
+                <button type="button" data-hour-step="1" aria-label="Increase hours">+</button>
+              </div>
+              <output class="estimate-inline" data-estimate-inline aria-live="off" hidden></output>
+            </div>
             <label id="estimateMilesLabel" data-estimate-miles-field>
-              Estimated mileage
-              <input type="number" min="10" max="300" step="1" value="40" name="miles" />
+              <span data-mileage-label>Estimated mileage</span>
+              <input type="number" min="0" max="300" step="1" value="40" name="miles" inputmode="numeric" required />
+            </label>
+            <label class="check" data-mileage-mode hidden>
+              <input type="checkbox" name="totalRouteMiles" />
+              I entered total miles for all legs
             </label>
             <div class="estimate-pace" data-estimate-pace-field>
               <div class="estimate-pace-head">
@@ -1192,6 +1226,10 @@
                 <span>50%<small>Balanced</small></span>
                 <span>75%<small>On the move</small></span>
                 <span>100%<small>Long leg / shuttle</small></span>
+              </div>
+              <div class="pace-suggestion" data-pace-suggestion hidden>
+                <p data-pace-suggestion-text></p>
+                <button class="route-action" type="button" data-apply-pace>Use suggested driving share</button>
               </div>
             </div>
             <div class="estimate-custom-option" data-estimate-multi-day-option>
@@ -1678,7 +1716,7 @@
           </div>
           <label>
             Pickup area or address
-            <input type="text" name="pickup" required />
+            <input type="text" name="pickup" list="ride-locations" required />
           </label>
           <label data-quote-duration-field hidden>
             Duration needed
@@ -1700,7 +1738,11 @@
           </label>
           <label data-quote-destination-location-field>
             <span data-destination-location-label>Event location</span>
-            <input type="text" name="dropoff" required />
+            <input type="text" name="dropoff" list="ride-locations" required />
+          </label>
+          <label data-quote-final-dropoff hidden>
+            Final drop-off (if different from pickup)
+            <input type="text" name="finalDropoff" list="ride-locations" placeholder="Leave blank to return to pickup" disabled />
           </label>
           <label class="quote-sports-venue" data-quote-sports-venue hidden>
             Sports venue
@@ -1724,6 +1766,10 @@
             </select>
             <span class="field-hint" data-quote-sports-plan-hint></span>
           </label>
+          <div class="trip-stops full" data-trip-stops>
+            <div class="trip-stop-list" data-stop-list></div>
+            <button class="route-action" type="button" data-add-stop>+ Add stop</button>
+          </div>
           <details class="quote-details full" data-quote-details>
             <summary>
               <span>Add timing and trip details</span>
@@ -1748,17 +1794,9 @@
                   <option value="">Select a time</option>
                 </select>
               </label>
-              <label class="full" data-quote-final-location-field hidden>
-                Final drop-off location
-                <input
-                  type="text"
-                  name="finalDropoff"
-                  placeholder="Only if different from pickup location"
-                />
-              </label>
-              <label class="check full" data-quote-final-location hidden>
-                <input type="checkbox" name="finalLocationSameAsPickup" checked />
-                Same as pickup location
+              <label data-quote-roundtrip-time hidden>
+                Time at destination (minutes, optional)
+                <input type="number" name="destinationStay" min="0" step="1" inputmode="numeric" />
               </label>
               <label>
                 Guest count <span class="field-hint">(up to 14)</span>
@@ -2013,6 +2051,59 @@
       <a class="mobile-secondary" href="#pricing">Estimate</a>
     </div>
 
-    <script src="script.js?v=1.6.8-winter-trips"></script>
+    <datalist id="ride-locations">
+      <option value="Logan International Airport (BOS), Boston, MA"></option>
+      <option value="TD Garden, Boston, MA"></option>
+      <option value="Fenway Park, Boston, MA"></option>
+      <option value="Gillette Stadium, Foxborough, MA"></option>
+      <option value="White Stadium, Boston, MA"></option>
+      <option value="Boston Convention &amp; Exhibition Center, Boston, MA"></option>
+      <option value="Hynes Convention Center, Boston, MA"></option>
+      <option value="South Station, Boston, MA"></option>
+      <option value="North Station, Boston, MA"></option>
+      <option value="Harvard Square, Cambridge, MA"></option>
+      <option value="Boston, MA"></option>
+      <option value="Cambridge, MA"></option>
+      <option value="Somerville, MA"></option>
+      <option value="Brookline, MA"></option>
+      <option value="Newton, MA"></option>
+      <option value="Waltham, MA"></option>
+      <option value="Quincy, MA"></option>
+      <option value="Salem, MA"></option>
+      <option value="Providence, RI"></option>
+      <option value="Wachusett Mountain, Princeton, MA"></option>
+      <option value="Loon Mountain, Lincoln, NH"></option>
+      <option value="Cannon Mountain, Franconia, NH"></option>
+      <option value="Killington Resort, Killington, VT"></option>
+    </datalist>
+    <template id="tripStopTemplate">
+      <fieldset class="trip-stop" data-stop>
+        <legend data-stop-name></legend>
+        <div class="route-fields">
+          <label>
+            Stop location
+            <input type="text" name="stopLocation" list="ride-locations" />
+          </label>
+          <label data-stop-leg hidden>
+            Which leg?
+            <select name="stopLeg">
+              <option value="outbound">Before the main destination</option>
+              <option value="return">After the main destination</option>
+            </select>
+          </label>
+          <label>
+            Arrival time (optional)
+            <input type="time" name="stopArrival" />
+          </label>
+          <label>
+            Time at stop (minutes, optional)
+            <input type="number" name="stopStay" min="0" step="1" inputmode="numeric" />
+          </label>
+        </div>
+        <button class="route-action" type="button" data-remove-stop>Remove stop</button>
+      </fieldset>
+    </template>
+
+    <script src="script.js?v=1.6.13-itineraries"></script>
   </body>
 </html>

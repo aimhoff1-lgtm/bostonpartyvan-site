@@ -27,7 +27,8 @@ async function main() {
   const reports = [];
   try {
     for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }, { width: 320, height: 740 }]) {
-      const context = await browser.newContext({ viewport });
+      const mobile = viewport.width < 600;
+      const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
       let behavior = "success";
       const payloads = [];
       await context.addInitScript(() => {
@@ -110,6 +111,35 @@ async function main() {
       await noOverflow();
       await fleetModes.screenshot({ path: path.join(output, `${prefix}fleet-modes-${viewport.width}.png`), animations: "disabled", style: ".site-header, .mobile-callbar { visibility: hidden !important; }" });
 
+      const estimatePrice = page.locator("#estimateResult .estimate-price");
+      const estimateHours = page.locator('#estimateForm [name="hours"]');
+      const calculateEstimate = page.locator('#estimateForm button[type="submit"]');
+      const estimateEventCount = () => page.evaluate(() => window.dataLayer.filter((event) => event[1] === "estimate_calculated").length);
+      await page.locator('#estimateForm [name="tripType"]').selectOption("other");
+      await estimateHours.fill("4");
+      await calculateEstimate.click();
+      const initialPrice = await estimatePrice.textContent();
+      assert.match(initialPrice, /\$[\d,]+ - \$[\d,]+/);
+      const manualEstimateEvents = await estimateEventCount();
+      const increaseHours = page.getByRole("button", { name: "Increase hours" });
+      if (mobile) {
+        await increaseHours.tap();
+      } else {
+        await increaseHours.click();
+      }
+      assert.equal(await estimateHours.inputValue(), "5");
+      const steppedPrice = await estimatePrice.textContent();
+      assert.notEqual(steppedPrice, initialPrice);
+      await estimateHours.fill("6");
+      assert.notEqual(await estimatePrice.textContent(), steppedPrice);
+      assert.equal(await estimateEventCount(), manualEstimateEvents);
+      if (viewport.width <= 960) {
+        const inline = page.locator("[data-estimate-inline]");
+        assert.equal(await inline.isVisible(), true);
+        assert.equal(await inline.textContent(), `Estimate: ${await estimatePrice.textContent()}`);
+        await page.locator(".estimate-hours").screenshot({ path: path.join(output, `${prefix}estimate-hours-${viewport.width}.png`), animations: "disabled", style: ".site-header, .mobile-callbar { visibility: hidden !important; }" });
+      }
+
       if (viewport.width === 1440) {
         const estimateType = page.locator('#estimateForm [name="tripType"]');
         const quoteType = page.locator('#quoteForm [name="eventType"]');
@@ -133,7 +163,30 @@ async function main() {
         assert.equal(await quoteType.inputValue(), "ski");
         assert.equal(await page.locator('#quoteForm [name="customServices"][value="multi_day"]').isChecked(), true);
         await estimateType.selectOption("other");
-        assert.equal(await estimateQuote.isVisible(), false);
+        assert.equal(await estimateQuote.getAttribute("data-quote-event-type"), null);
+
+        const estimate = page.locator("#estimateForm");
+        await estimate.locator('[name="multiDay"]').uncheck();
+        await estimate.locator(".segment-option").filter({ hasText: "Round trip" }).click();
+        await estimate.locator("[data-estimate-route] > summary").click();
+        await estimate.locator('[name="pickup"]').fill("33 Arch Street, Boston MA");
+        await estimate.locator('[name="dropoff"]').fill("214 Charles St, Boston, MA");
+        await estimate.locator('[name="finalDropoff"]').fill("445 Hanover St, Boston MA");
+        await estimate.locator('[name="destinationStay"]').fill("90");
+        await estimate.getByRole("button", { name: "Add stop" }).click();
+        await estimate.locator('[name="stopLocation"]').fill("TD Garden");
+        await estimate.locator('[name="stopLeg"]').selectOption("return");
+        await estimate.locator('[name="stopStay"]').fill("30");
+        await estimate.locator('[name="miles"]').fill("8");
+        await estimate.locator('[name="totalRouteMiles"]').check();
+        assert.match(await estimate.locator("[data-pace-suggestion-text]").textContent(), /25% driving.*19 min.*120 min/);
+        await estimate.locator("[data-apply-pace]").click();
+        assert.equal(await estimate.locator('[name="activityLevel"]').inputValue(), "25");
+        await estimateQuote.click();
+        assert.equal(await page.locator('#quoteForm [name="finalDropoff"]').inputValue(), "445 Hanover St, Boston MA");
+        assert.equal(await page.locator('#quoteForm [name="stopLocation"]').inputValue(), "TD Garden");
+        assert.equal(await page.locator('#quoteForm [name="stopLeg"]').inputValue(), "return");
+        assert.equal(await page.locator('#quoteForm [name="stopStay"]').inputValue(), "30");
         await visit(origin + "/guides/boston-holiday-party-transportation/");
         await page.locator(".winter-guide-intro a[href$='#pricing']").click();
         await page.waitForURL((url) => url.searchParams.get("estimate") === "holiday" && url.hash === "#pricing");
@@ -149,16 +202,36 @@ async function main() {
       await page.addStyleTag({ content: "html { scroll-behavior: auto !important; }" });
       const form = page.locator("#quoteForm");
       assert.equal(await form.locator('[name="eventType"]').inputValue(), "ski");
+      const alternateDropoff = viewport.width === 390;
       assert.equal(await form.locator('[name="utm_campaign"]').inputValue(), "winter-test");
       assert.equal(await form.locator('[name="lead_landing_page"]').inputValue(), "/");
       assert.equal(await form.locator('[name="lead_last_landing_page"]').inputValue(), landing);
       await form.locator('[name="name"]').fill("Browser Test");
       await form.locator('[name="email"]').fill("browser-test@example.com");
+      if (alternateDropoff) await form.locator('[name="eventType"]').selectOption("other");
       await form.locator(".segment-option").filter({ hasText: "Round trip" }).click();
       await form.locator('[name="pickupDate"]').fill("2026-12-10");
-      await form.locator('[name="pickup"]').fill("Somerville");
-      await form.locator('[name="dropoff"]').fill("Wachusett Mountain");
+      await form.locator('[name="pickup"]').fill(alternateDropoff ? "33 Arch Street, Boston MA" : "Somerville");
+      await form.locator('[name="dropoff"]').fill(alternateDropoff ? "214 Charles St, Boston, MA" : "Wachusett Mountain");
+      if (alternateDropoff) {
+        assert.equal(await form.locator("[data-quote-final-dropoff]").isVisible(), true);
+        assert.equal(await form.locator('[name="finalDropoff"]').getAttribute("required"), null);
+        await form.locator('[name="finalDropoff"]').fill("445 Hanover St, Boston MA");
+        await form.getByRole("button", { name: "Add stop" }).click();
+        const stop = form.locator("[data-stop]").first();
+        await stop.locator('[name="stopLocation"]').fill("td garden");
+        assert.ok(await stop.locator('[name="stopLocation"]').evaluate((el) => Array.from(el.list.options).some((option) => option.value.startsWith("TD Garden"))));
+        await stop.locator('[name="stopLeg"]').selectOption("return");
+        await stop.locator('[name="stopArrival"]').fill("17:45");
+        await stop.locator('[name="stopStay"]').fill("15");
+        await form.getByRole("button", { name: "Add stop" }).click();
+        await form.getByRole("button", { name: "Remove stop 2" }).click();
+      }
       await form.locator(".quote-details > summary").click();
+      if (alternateDropoff) {
+        await form.locator('[name="pickupTime"]').selectOption("15:45");
+        await form.locator('[name="destinationPickupTime"]').selectOption("17:30");
+      }
       await form.locator('[name="contactPreference"]').selectOption("text");
       assert.equal(await form.locator('[name="phone"]').getAttribute("required"), "");
       await form.locator('[name="contactPreference"]').selectOption("call");
@@ -221,10 +294,19 @@ async function main() {
       assert.equal(await form.locator('[name="name"]').inputValue(), "");
       assert.equal(await page.locator(".quote-email-fallback").isVisible(), false);
       assert.equal(payloads.length, 3);
-      assert.equal(payloads.at(-1)["Trip type"], "Ski Trip");
+      assert.equal(payloads.at(-1)["Trip type"], alternateDropoff ? "Custom Trip" : "Ski Trip");
       const receipt = (await receiptRequest).postDataJSON();
-      assert.equal(receipt.eventType, "ski");
-      assert.equal(receipt.eventTypeLabel, "Ski Trip");
+      assert.equal(receipt.eventType, alternateDropoff ? "other" : "ski");
+      assert.equal(receipt.eventTypeLabel, alternateDropoff ? "Custom Trip" : "Ski Trip");
+      if (alternateDropoff) {
+        assert.equal(payloads.at(-1)["Pickup location"], "33 Arch Street, Boston MA");
+        assert.equal(payloads.at(-1)["Pickup time"], "3:45 PM");
+        assert.equal(payloads.at(-1)["Event location"], "214 Charles St, Boston, MA");
+        assert.equal(payloads.at(-1)["Return pickup time"], "5:30 PM");
+        assert.equal(payloads.at(-1)["Final drop-off location"], "445 Hanover St, Boston MA");
+        assert.equal(payloads.at(-1)["Stop 1 (return)"], "td garden | Arrive 5:45 PM | 15 min at stop");
+        assert.equal(await form.locator("[data-stop]").count(), 0);
+      }
       assert.equal(payloads.at(-1)["Latest landing page"], landing);
       assert.match(payloads.at(-1)["Lead source"], /winter-test/);
       const events = await page.evaluate(() => window.dataLayer.map((event) => Array.from(event)));
@@ -260,7 +342,7 @@ async function main() {
           assert.equal(details.canonical, canonical, pathname);
           assert.ok(details.title && details.description, pathname);
           assert.ok(details.schema.length, pathname);
-          const version = pathname === "/" ? "1.6.8-winter-trips" : "1.6.3-inquiries";
+          const version = pathname === "/" ? "1.6.13-itineraries" : "1.6.3-inquiries";
           assert.ok(details.scripts.some((src) => src.endsWith(`script.js?v=${version}`)), pathname);
         }
         console.log(`Checked ${urls.length} sitemap pages, canonical URLs, structured data, and current tracking assets`);

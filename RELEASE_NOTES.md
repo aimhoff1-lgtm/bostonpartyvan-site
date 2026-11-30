@@ -1,5 +1,13 @@
 # Release Notes
 
+## V1.6.13 - Trip Stops and Live Estimates
+
+### Changed
+- Suggest common venues and pickup areas without requiring an address match
+- Show alternate final drop-off in the main quote form and capture outbound or return stops with optional timing
+- Carry an estimate's itinerary into a blank quote form and suggest an editable driving share from estimated mileage and stop time
+- Update a calculated estimate as hours change, with larger mobile hour controls and the current total next to them
+
 ## V1.6.12 - Photo Viewer
 
 ### Changed
