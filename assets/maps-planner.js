@@ -1,4 +1,5 @@
 (() => {
+  document.getElementById("ride-locations")?.remove();
   if (!["http:", "https:"].includes(location.protocol)) return;
 
   const estimate = document.getElementById("estimateForm");
@@ -60,7 +61,7 @@
   }
 
   function setupSuggestions(library) {
-    const selector = 'input[list="ride-locations"]';
+    const selector = 'input[name="pickup"], input[name="dropoff"], input[name="stopLocation"], input[name="finalDropoff"]';
     const revisions = new WeakMap();
     const popup = document.createElement("div");
     popup.className = "maps-suggestions";
@@ -97,7 +98,6 @@
     function release() {
       close();
       if (!input) return;
-      input.setAttribute("list", "ride-locations");
       for (const name of ["role", "aria-autocomplete", "aria-controls", "aria-expanded"]) {
         input.removeAttribute(name);
       }
@@ -160,9 +160,10 @@
     function activate(target) {
       if (target === input) return;
       release();
-      if (!target.matches?.(selector)) return;
+      if (!target.matches?.(selector) || target.disabled || target.readOnly) return;
       input = target;
       input.removeAttribute("list");
+      input.autocomplete = "off";
       input.setAttribute("role", "combobox");
       input.setAttribute("aria-controls", list.id);
       input.setAttribute("aria-autocomplete", "list");
@@ -172,9 +173,7 @@
     document.addEventListener("focusout", ({ target }) => {
       if (target === input) release();
     });
-    document.addEventListener("input", (event) => {
-      const { target } = event;
-      if (!event.isTrusted) return;
+    function queueLookup(target) {
       if (target !== input && target === document.activeElement && target.matches?.(selector)) activate(target);
       if (target !== input) return;
       selectedPlaces.delete(target);
@@ -185,18 +184,24 @@
       const request = sequence;
 
       timer = setTimeout(async () => {
-        const current = () => request === sequence && input === target && target.isConnected;
+        const current = () => request === sequence && input === target && target.isConnected && !target.disabled;
         try {
           const { AutocompleteSessionToken, AutocompleteSuggestion } = await library("places");
           if (!current()) return;
           session ||= new AutocompleteSessionToken();
-          const { suggestions } = await within(AutocompleteSuggestion.fetchAutocompleteSuggestions({
-            input: text,
+          const street = text.match(/^(\d+[a-z]?)\s+([a-z])(?:\s+(?:s|st|str|stre|stree|street)\.?)?$/i);
+          const localStreet = street ? `${street[1]} ${street[2]} St, South Boston, MA` : null;
+          const lookup = (input) => within(AutocompleteSuggestion.fetchAutocompleteSuggestions({
+            input,
             sessionToken: session,
             locationBias: { center: { lat: 42.3601, lng: -71.0589 }, radius: 50000 },
             includedRegionCodes: ["us"],
             region: "us",
           }), 5000);
+          let { suggestions } = await lookup(localStreet || text);
+          if (current() && localStreet && !suggestions.length) {
+            ({ suggestions } = await lookup(text));
+          }
           if (!current()) return;
           choices = suggestions.map((item) => item.placePrediction).filter(Boolean).slice(0, 5);
           if (!choices.length) return;
@@ -216,7 +221,12 @@
           if (current()) release();
         }
       }, 300);
+    }
+
+    document.addEventListener("input", (event) => {
+      if (event.isTrusted) queueLookup(event.target);
     });
+    if (document.activeElement?.matches(selector)) queueLookup(document.activeElement);
 
     // Keep focus on the field until the customer's tap selects a suggestion.
     list.addEventListener("pointerdown", (event) => event.preventDefault());
