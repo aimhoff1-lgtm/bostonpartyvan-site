@@ -405,14 +405,14 @@
       href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..900;1,900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=1.6.14-maps" />
+    <link rel="stylesheet" href="style.css?v=1.6.15" />
     <link rel="stylesheet" href="assets/vendor/photoswipe-5.4.4/dist/photoswipe.css" />
     <link rel="stylesheet" href="assets/gallery-viewer.css?v=1.6.12" />
     <script defer src="assets/vendor/photoswipe-5.4.4/dist/umd/photoswipe.umd.min.js"></script>
     <script defer src="assets/gallery-viewer.js?v=1.6.12"></script>
   </head>
   <body>
-    <div class="version-tag" title="Site version">V1.6.14</div>
+    <div class="version-tag" title="Site version">V1.6.15</div>
 
     <header class="site-header">
       <div class="top-strip">
@@ -1750,6 +1750,14 @@
             Final drop-off (if different from pickup)
             <input type="text" name="finalDropoff" list="ride-locations" placeholder="Leave blank to return to pickup" disabled />
           </label>
+          <details class="route-planner quote-itinerary full" data-quote-itinerary>
+            <summary>Add your stops <small>(optional)</small></summary>
+            <p class="field-hint">Know your route? Add each stop in order for a more accurate quote.</p>
+            <div class="trip-stops" data-trip-stops>
+              <div class="trip-stop-list" data-stop-list></div>
+              <button class="route-action" type="button" data-add-stop>+ Add stop</button>
+            </div>
+          </details>
           <label class="quote-sports-venue" data-quote-sports-venue hidden>
             Sports venue
             <select name="sportsVenue">
@@ -1772,10 +1780,6 @@
             </select>
             <span class="field-hint" data-quote-sports-plan-hint></span>
           </label>
-          <div class="trip-stops full" data-trip-stops>
-            <div class="trip-stop-list" data-stop-list></div>
-            <button class="route-action" type="button" data-add-stop>+ Add stop</button>
-          </div>
           <p class="field-hint full" data-google-quote-notice hidden>
             Location suggestions use Google Maps. <a href="maps-privacy.html" target="_blank" rel="noopener">Privacy and terms</a>
           </p>
@@ -2114,7 +2118,7 @@
       </fieldset>
     </template>
 
-    <script src="script.js?v=1.6.14-maps"></script>
+    <script src="script.js?v=1.6.15"></script>
     <script defer src="assets/maps-planner.js?v=1.6.14"></script>
   </body>
 </html>

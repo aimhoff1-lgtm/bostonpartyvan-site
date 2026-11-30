@@ -514,6 +514,7 @@ function setupTripStops(form, isRoundTrip) {
   const group = form.querySelector("[data-trip-stops]");
   const list = group?.querySelector("[data-stop-list]");
   const addButton = group?.querySelector("[data-add-stop]");
+  const itinerary = group?.closest("[data-quote-itinerary]");
   const template = document.getElementById("tripStopTemplate");
   if (!list || !addButton || !template) return null;
 
@@ -541,12 +542,19 @@ function setupTripStops(form, isRoundTrip) {
       form.dispatchEvent(new Event("input", { bubbles: true }));
     });
     list.append(row);
+    if (itinerary) itinerary.open = true;
     sync();
     if (focus) location.focus();
   }
 
   addButton.addEventListener("click", () => add({}, true));
-  form.addEventListener("reset", () => list.replaceChildren());
+  itinerary?.addEventListener("toggle", () => {
+    if (itinerary.open && !list.children.length) add();
+  });
+  form.addEventListener("reset", () => {
+    if (itinerary) itinerary.open = false;
+    list.replaceChildren();
+  });
   return { add, sync };
 }
 

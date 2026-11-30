@@ -862,6 +862,19 @@ a {
   color: var(--text-soft);
 }
 
+.quote-itinerary > summary {
+  padding-block: 0.35rem;
+  font-weight: 700;
+}
+
+.quote-itinerary > summary small {
+  font-weight: 400;
+}
+
+.quote-itinerary > .field-hint {
+  margin: 0.4rem 0 0;
+}
+
 .route-planner > .route-fields {
   margin-top: 0.85rem;
 }

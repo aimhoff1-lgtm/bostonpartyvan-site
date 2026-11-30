@@ -42,6 +42,50 @@ const mapsSdk = `
   window.bpvMapsReady();
 `;
 
+async function checkManualQuote(page, intakes, mobile) {
+  const quote = page.locator("#quoteForm");
+  const pickup = quote.getByLabel("Pickup area or address");
+  const summary = quote.locator("[data-quote-itinerary] summary");
+  const date = new Date(Date.now() + 70 * 86400000).toISOString().slice(0, 10);
+  const submit = async (withStops) => {
+    await quote.getByLabel("Full name").fill("BPV Browser Test");
+    await quote.getByLabel("Email", { exact: true }).fill("test@example.com");
+    await quote.getByLabel("Event type").selectOption("local");
+    await quote.getByLabel("Event date").fill(date);
+    await quote.getByLabel("Duration needed").selectOption("4");
+    await pickup.fill("TD Garden");
+    await page.getByRole("option", { name: "TD Garden, Legends Way, Boston, MA" }).waitFor();
+    assert.equal(await quote.locator("[data-add-stop]").isVisible(), false);
+    if (withStops) {
+      if (mobile) await summary.tap();
+      else await summary.click();
+      const stops = quote.locator("[data-stop]");
+      await stops.first().getByLabel("Stop location").fill("First venue, Boston");
+      await stops.first().getByLabel("Time at stop", { exact: false }).fill("45");
+      await quote.getByRole("button", { name: "+ Add stop", exact: true }).click();
+      await stops.nth(1).getByLabel("Stop location").fill("Second venue, Boston");
+      await summary.click();
+      assert.equal(await stops.first().isVisible(), false);
+    }
+    const send = quote.getByRole("button", { name: "Send Quote Request" });
+    if (mobile) await send.tap();
+    else await send.click();
+    await page.locator("#quoteSuccess.success").waitFor();
+    assert.equal(intakes.at(-1)["Pickup location"], "TD Garden");
+    if (withStops) {
+      assert.match(intakes.at(-1)["Stop 1"], /^First venue, Boston.*45 min/);
+      assert.equal(intakes.at(-1)["Stop 2"], "Second venue, Boston");
+    } else {
+      assert.equal(intakes.at(-1)["Stop 1"], undefined);
+    }
+    assert.equal(await quote.locator("[data-stop]").count(), 0);
+  };
+
+  await submit(false);
+  await submit(true);
+  assert.equal(intakes.length, 2);
+}
+
 async function run(browser, viewport, enabled) {
   const mobile = viewport.width < 600;
   const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
@@ -49,10 +93,18 @@ async function run(browser, viewport, enabled) {
     const page = await context.newPage();
     page.setDefaultTimeout(9000);
     const errors = [];
+    const intakes = [];
     page.on("pageerror", (error) => errors.push(error.message));
     let mapsLoads = 0;
     await context.route("**/*", async (route) => {
       const url = new URL(route.request().url());
+      if (url.hostname === "formsubmit.co" && route.request().method() === "POST") {
+        intakes.push(route.request().postDataJSON());
+        return route.fulfill({ json: { success: true } });
+      }
+      if (url.origin === origin && url.pathname === "/api/quote-receipt") {
+        return route.fulfill({ json: { success: true } });
+      }
       if (url.hostname === "maps.googleapis.com" && url.pathname === "/maps/api/js") {
         mapsLoads++;
         return route.fulfill({ contentType: "text/javascript", body: mapsSdk });
@@ -100,6 +152,7 @@ async function run(browser, viewport, enabled) {
     await pickup.fill("Service down");
     await page.waitForFunction(() => document.querySelector('#quoteForm [name="pickup"]').getAttribute("list") === "ride-locations");
     assert.equal(await pickup.inputValue(), "Service down");
+    await checkManualQuote(page, intakes, mobile);
 
     const estimator = page.locator("#estimateForm");
     await estimator.locator('[name="tripType"]').selectOption("other");
@@ -136,7 +189,7 @@ async function run(browser, viewport, enabled) {
     assert.equal(await estimator.evaluate((el) => el.checkValidity()), true);
     assert.equal(mapsLoads, 1);
     assert.deepEqual(errors, []);
-    console.log(`${viewport.width}px: suggestions, manual fallback, ordered round-trip mileage, and driving-time estimate passed`);
+    console.log(`${viewport.width}px: suggestions, manual quote submission, optional stops, ordered mileage, and driving-time estimate passed`);
   } finally {
     await context.close();
   }
