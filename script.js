@@ -498,64 +498,145 @@ function populateTimeSelects(form) {
   });
 }
 
-function readTripStops(data, isRoundTrip) {
+function readTripStops(data) {
   const arrivals = data.getAll("stopArrival");
   const stays = data.getAll("stopStay");
-  const legs = data.getAll("stopLeg");
-  return data.getAll("stopLocation").map((value, index) => ({
+  const flags = data.getAll("stopMain");
+  const stops = data.getAll("stopLocation").map((value, index) => ({
     location: String(value).trim(),
     arrival: arrivals[index] || "",
     stay: Number(stays[index]) > 0 ? Number(stays[index]) : 0,
-    leg: isRoundTrip && legs[index] === "return" ? "return" : "outbound",
+    main: flags[index] === "1",
   })).filter((stop) => stop.location);
+  const mainIndex = stops.findIndex((stop) => stop.main);
+  return stops.map((stop, index) => ({
+    ...stop,
+    main: index === mainIndex,
+  }));
 }
 
-function setupTripStops(form, isRoundTrip) {
+function formatTripStay(minutes) {
+  return `${Math.floor(minutes / 60)} hr ${String(minutes % 60).padStart(2, "0")} min`;
+}
+
+function updateStayStepper(stepper, minutes, disabled = false) {
+  const stay = Math.max(0, Math.round((Number(minutes) || 0) / 15) * 15);
+  stepper.querySelector("input").value = stay;
+  const output = stepper.querySelector("output");
+  const text = formatTripStay(stay);
+  if (output.value !== text) output.value = text;
+  stepper.querySelector('[data-stay-step="-15"]').disabled = disabled || stay === 0;
+  stepper.querySelector('[data-stay-step="15"]').disabled = disabled;
+}
+
+function setupTripStops(form, isRoundTrip, requiresDestination) {
   const group = form.querySelector("[data-trip-stops]");
-  const list = group?.querySelector("[data-stop-list]");
-  const addButton = group?.querySelector("[data-add-stop]");
-  const itinerary = group?.closest("[data-quote-itinerary]");
+  const planner = document.getElementById("tripStopsTemplate");
   const template = document.getElementById("tripStopTemplate");
-  if (!list || !addButton || !template) return null;
+  if (!group || !planner || !template) return null;
+  group.append(planner.content.cloneNode(true));
+
+  const list = group.querySelector("[data-stop-list]");
+  const addButton = group.querySelector("[data-add-stop]");
+  const eventStay = group.querySelector("[data-destination-stay]");
+  const eventStayInput = eventStay.querySelector("input");
+  const itinerary = group.closest("[data-quote-itinerary]");
+  const mainSummary = itinerary?.querySelector("[data-itinerary-main]");
+  const optionalLabel = itinerary?.querySelector("[data-itinerary-optional]");
+  const destination = form.elements.namedItem("dropoff");
+  let mainRow = null;
+
+  function syncMainSummary() {
+    if (!mainSummary) return;
+    mainSummary.hidden = !mainRow;
+    optionalLabel.hidden = Boolean(mainRow);
+    mainSummary.textContent = mainRow
+      ? `Main event: ${mainRow.querySelector('[name="stopLocation"]').value.trim() || "Add a location"}`
+      : "";
+  }
 
   function sync() {
-    const roundTrip = isRoundTrip();
+    const disabled = Boolean(group.closest("[hidden]"));
+    const needsDestination = requiresDestination?.() ?? false;
+    const useSimple = !mainRow && (!requiresDestination || needsDestination);
+    destination.closest("label").hidden = !useSimple;
+    destination.disabled = !useSimple || disabled;
+    destination.required = needsDestination && useSimple;
+    eventStay.hidden = disabled || !isRoundTrip() || Boolean(mainRow);
+    eventStayInput.disabled = eventStay.hidden;
+    updateStayStepper(eventStay, eventStayInput.value, eventStay.hidden);
+
     Array.from(list.children).forEach((row, index) => {
+      const main = row === mainRow;
       row.querySelector("[data-stop-name]").textContent = `Stop ${index + 1}`;
       row.querySelector("[data-remove-stop]").setAttribute("aria-label", `Remove stop ${index + 1}`);
-      row.querySelector("[data-stop-leg]").hidden = !roundTrip;
-      row.querySelector('[name="stopLeg"]').disabled = !roundTrip;
+      row.querySelector("[data-main-stop]").setAttribute("aria-pressed", String(main));
+      row.querySelector('[name="stopMain"]').value = main ? "1" : "0";
+      row.querySelector('[name="stopLocation"]').required = Boolean(requiresDestination) && main;
+      updateStayStepper(row.querySelector("[data-stay-stepper]"), row.querySelector('[name="stopStay"]').value, disabled);
     });
+    syncMainSummary();
   }
 
   function add(stop = {}, focus = false) {
     const row = template.content.firstElementChild.cloneNode(true);
     const location = row.querySelector('[name="stopLocation"]');
     location.value = stop.location || "";
-    row.querySelector('[name="stopLeg"]').value = stop.leg || "outbound";
     row.querySelector('[name="stopArrival"]').value = stop.arrival || "";
-    row.querySelector('[name="stopStay"]').value = stop.stay || "";
+    row.querySelector('[name="stopStay"]').value = stop.stay || 0;
+    row.querySelector("[data-main-stop]").addEventListener("click", () => {
+      mainRow = mainRow === row ? null : row;
+      sync();
+      form.dispatchEvent(new Event("bpv:main-stop-changed"));
+      form.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     row.querySelector("[data-remove-stop]").addEventListener("click", () => {
+      const wasMain = mainRow === row;
+      if (wasMain) mainRow = null;
       row.remove();
       sync();
+      if (wasMain) form.dispatchEvent(new Event("bpv:main-stop-changed"));
       addButton.focus({ preventScroll: true });
       form.dispatchEvent(new Event("input", { bubbles: true }));
     });
     list.append(row);
+    if (stop.main) mainRow = row;
     if (itinerary) itinerary.open = true;
     sync();
     if (focus) location.focus();
   }
 
+  group.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-stay-step]");
+    if (!button) return;
+    const stepper = button.closest("[data-stay-stepper]");
+    const input = stepper.querySelector("input");
+    updateStayStepper(stepper, Number(input.value) + Number(button.dataset.stayStep));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  group.addEventListener("input", (event) => {
+    if (event.target.name === "stopLocation" && mainRow?.contains(event.target)) syncMainSummary();
+  });
+  group.addEventListener("invalid", () => {
+    if (itinerary) itinerary.open = true;
+  }, true);
   addButton.addEventListener("click", () => add({}, true));
   itinerary?.addEventListener("toggle", () => {
     if (itinerary.open && !list.children.length) add();
   });
   form.addEventListener("reset", () => {
     if (itinerary) itinerary.open = false;
+    mainRow = null;
     list.replaceChildren();
+    updateStayStepper(eventStay, 0, eventStay.hidden);
+    sync();
   });
-  return { add, sync };
+  return {
+    add,
+    sync,
+    hasMain: () => Boolean(mainRow),
+    setEventStay: (minutes) => updateStayStepper(eventStay, minutes, eventStay.hidden),
+  };
 }
 
 function readEstimateMileage(data) {
@@ -568,12 +649,14 @@ function readEstimateMileage(data) {
 function readEstimateWaypoints(data) {
   const pickup = String(data.get("pickup") || "").trim();
   const destination = String(data.get("dropoff") || "").trim();
-  if (!pickup || !destination || data.get("tripType") === "shuttlehire") return [];
+  if (!pickup || data.get("tripType") === "shuttlehire") return [];
   const roundTrip = data.get("tripDirection") === "roundTrip";
-  const stops = readTripStops(data, roundTrip);
-  const points = [pickup, ...stops.filter((stop) => stop.leg === "outbound").map((stop) => stop.location), destination];
+  const stops = readTripStops(data);
+  const hasMain = stops.some((stop) => stop.main);
+  if (!hasMain && !destination) return [];
+  const points = [pickup, ...stops.map((stop) => stop.location)];
+  if (!hasMain) points.push(destination);
   if (roundTrip) {
-    points.push(...stops.filter((stop) => stop.leg === "return").map((stop) => stop.location));
     points.push(String(data.get("finalDropoff") || "").trim() || pickup);
   }
   return points;
@@ -581,8 +664,11 @@ function readEstimateWaypoints(data) {
 
 function suggestedDriveShare(data, mappedMinutes) {
   const roundTrip = data.get("tripDirection") === "roundTrip";
-  const stopMinutes = readTripStops(data, roundTrip).reduce((sum, stop) => sum + stop.stay, 0)
-    + (roundTrip ? Math.max(0, Number(data.get("destinationStay")) || 0) : 0);
+  const stops = readTripStops(data);
+  const simpleEventStay = roundTrip && !stops.some((stop) => stop.main)
+    ? Math.max(0, Number(data.get("destinationStay")) || 0)
+    : 0;
+  const stopMinutes = stops.reduce((sum, stop) => sum + stop.stay, simpleEventStay);
   const miles = readEstimateMileage(data);
   const hasMappedTime = Number.isFinite(mappedMinutes) && mappedMinutes > 0;
   if (!hasMappedTime && !(stopMinutes > 0 && miles > 0)) return null;
@@ -1112,8 +1198,10 @@ if (estimateForm && estimateResult) {
       data.get("multiDay") === "on" ||
       (isShuttleHire && shuttleHireTerm !== "single_day");
     const hasStayOnIsland = data.get("stayOnIsland") === "on";
-    const hasMultiStop = data.get("multiStop") === "on" || (!isShuttleHire && readTripStops(data, tripDirection === "roundTrip").length > 0);
-    const hasRoute = hasMultiStop || ["pickup", "dropoff", "finalDropoff"].some((name) => String(data.get(name) || "").trim());
+    const routeStops = readTripStops(data);
+    const extraStops = routeStops.filter((stop) => !stop.main);
+    const hasMultiStop = data.get("multiStop") === "on" || (!isShuttleHire && extraStops.length > 0);
+    const hasRoute = hasMultiStop || routeStops.length > 0 || ["pickup", "dropoff", "finalDropoff"].some((name) => String(data.get(name) || "").trim());
     const sportsPlan = data.get("sportsPlan") || "";
     const sportsVenue = data.get("sportsVenue") || "";
 
@@ -1602,6 +1690,8 @@ function buildIntakePayload(data) {
   const usesDurationOnly = isDurationTrip(eventType);
   const isRoundTrip = !usesDurationOnly && data.get("tripDirection") === "roundTrip";
   const includesDuration = hasQuoteDuration(eventType);
+  const stops = readTripStops(data);
+  const hasMain = stops.some((stop) => stop.main);
   const payload = {
     Name: data.get("name") || "",
     Email: data.get("email") || "",
@@ -1637,7 +1727,7 @@ function buildIntakePayload(data) {
     addIfPresent(
       payload,
       isRoundTrip ? "Event location" : "Destination location",
-      data.get("dropoff")
+      !hasMain && data.get("dropoff")
     );
   }
 
@@ -1653,20 +1743,15 @@ function buildIntakePayload(data) {
       String(data.get("finalDropoff") || "").trim() || "Same as pickup location"
     );
     const destinationStay = Number(data.get("destinationStay"));
-    if (destinationStay > 0) addIfPresent(payload, "Time at destination", `${destinationStay} min`);
+    if (!hasMain && destinationStay > 0) addIfPresent(payload, "Time at destination", formatTripStay(destinationStay));
   }
 
-  const stops = readTripStops(data, isRoundTrip);
-  const orderedStops = [
-    ...stops.filter(({ leg }) => leg === "outbound"),
-    ...stops.filter(({ leg }) => leg === "return"),
-  ];
-  orderedStops.forEach(({ location, leg, arrival, stay }, index) => {
-    const label = isRoundTrip ? `Stop ${index + 1} (${leg})` : `Stop ${index + 1}`;
+  stops.forEach(({ location, main, arrival, stay }, index) => {
+    const label = `Stop ${index + 1}${main ? " (main event)" : ""}`;
     payload[label] = [
       location,
       arrival && `Arrive ${formatTimeForEmail(arrival)}`,
-      stay > 0 && `${stay} min at stop`,
+      stay > 0 && `${formatTripStay(stay)} at stop`,
     ].filter(Boolean).join(" | ");
   });
 
@@ -1900,9 +1985,6 @@ if (quoteForm && quoteSuccess) {
   );
   const durationHoursInput = quoteForm.querySelector('[name="durationHours"]');
   const pickupLocationInput = quoteForm.querySelector('[name="pickup"]');
-  const quoteDestinationLocationField = quoteForm.querySelector(
-    "[data-quote-destination-location-field]"
-  );
   const quoteDirectionInputs = quoteForm.querySelectorAll('[name="tripDirection"]');
   const contactPreferenceInput = quoteForm.querySelector(
     'select[name="contactPreference"]'
@@ -1910,9 +1992,11 @@ if (quoteForm && quoteSuccess) {
   const phoneInput = quoteForm.querySelector('input[name="phone"]');
   const phoneHint = quoteForm.querySelector("[data-phone-hint]");
   const eventTypeInput = quoteForm.querySelector('select[name="eventType"]');
-  const quoteStops = setupTripStops(quoteForm, () =>
-    !isDurationTrip(eventTypeInput?.value) &&
-    Array.from(quoteDirectionInputs).some((input) => input.checked && input.value === "roundTrip")
+  const quoteStops = setupTripStops(
+    quoteForm,
+    () => !isDurationTrip(eventTypeInput?.value) &&
+      Array.from(quoteDirectionInputs).some((input) => input.checked && input.value === "roundTrip"),
+    () => !isDurationTrip(eventTypeInput?.value),
   );
   const quoteShuttleTermField = quoteForm.querySelector(
     "[data-quote-shuttle-term]"
@@ -2196,7 +2280,7 @@ if (quoteForm && quoteSuccess) {
 
     destinationDropoffTimeInput.setCustomValidity("");
     destinationPickupTimeInput?.setCustomValidity("");
-    if (isDurationTrip(eventTypeInput?.value || "")) {
+    if (isDurationTrip(eventTypeInput?.value || "") || destinationDropoffTimeInput.disabled) {
       return;
     }
     if (
@@ -2235,6 +2319,11 @@ if (quoteForm && quoteSuccess) {
       Array.from(quoteDirectionInputs).find((input) => input.checked)?.value ===
       "roundTrip";
     const usesDuration = isDurationTrip(eventTypeInput?.value || "");
+    const usesStopAsEvent = quoteStops?.hasMain();
+    if (destinationDropoffTimeInput) {
+      destinationDropoffTimeInput.disabled = usesDuration || usesStopAsEvent;
+      destinationDropoffTimeInput.closest("label").hidden = destinationDropoffTimeInput.disabled;
+    }
     quoteDirectionInputs.forEach((input) => {
       input.required = !usesDuration && input.value === "oneWay";
     });
@@ -2308,12 +2397,6 @@ if (quoteForm && quoteSuccess) {
       durationHoursInput.required = includesDuration;
       durationHoursInput.disabled = !includesDuration;
     }
-    if (quoteDestinationLocationField) {
-      quoteDestinationLocationField.hidden = usesDurationOnly;
-    }
-    const dropoffInput = quoteForm.querySelector('[name="dropoff"]');
-    if (dropoffInput) dropoffInput.required = !usesDurationOnly;
-
     syncQuoteDirectionFields();
   }
 
@@ -2423,22 +2506,24 @@ if (quoteForm && quoteSuccess) {
   function copyEstimateItinerary() {
     const current = new FormData(quoteForm);
     if (["pickup", "dropoff", "finalDropoff"].some((name) => String(current.get(name) || "").trim())
-        || readTripStops(current, true).length) return;
+        || readTripStops(current).length) return;
 
     const source = new FormData(estimateForm);
     const direction = source.get("tripDirection");
     const roundTrip = direction === "roundTrip";
-    const stops = readTripStops(source, roundTrip);
+    const stops = readTripStops(source);
     if (!["pickup", "dropoff", "finalDropoff"].some((name) => String(source.get(name) || "").trim())
         && !stops.length) return;
 
     if (pickupLocationInput) pickupLocationInput.value = source.get("pickup") || "";
     const usesDuration = isDurationTrip(eventTypeInput?.value);
     if (usesDuration) {
-      stops.filter((stop) => stop.leg === "outbound").forEach((stop) => quoteStops?.add(stop));
-      if (source.get("dropoff")) quoteStops?.add({ location: source.get("dropoff"), stay: source.get("destinationStay") });
-      stops.filter((stop) => stop.leg === "return").forEach((stop) => quoteStops?.add(stop));
+      stops.forEach((stop) => quoteStops?.add(stop));
+      if (source.get("dropoff")) quoteStops?.add({
+        location: source.get("dropoff"), stay: source.get("destinationStay"), main: true,
+      });
       if (source.get("finalDropoff")) quoteStops?.add({ location: source.get("finalDropoff") });
+      syncQuoteDirectionFields();
       return;
     }
 
@@ -2446,11 +2531,12 @@ if (quoteForm && quoteSuccess) {
     if (directionInput) directionInput.checked = true;
     quoteForm.elements.namedItem("dropoff").value = source.get("dropoff") || "";
     if (finalDropoffInput && roundTrip) finalDropoffInput.value = source.get("finalDropoff") || "";
-    if (roundTrip) quoteForm.elements.namedItem("destinationStay").value = source.get("destinationStay") || "";
-    syncQuoteDirectionFields();
+    if (roundTrip) quoteStops?.setEventStay(source.get("destinationStay"));
     stops.forEach((stop) => quoteStops?.add(stop));
+    syncQuoteDirectionFields();
   }
 
+  quoteForm.addEventListener("bpv:main-stop-changed", syncQuoteDirectionFields);
   pickupDateInput?.addEventListener("input", syncQuoteDateLimits);
   pickupDateInput?.addEventListener("change", () => {
     syncQuoteDateLimits();

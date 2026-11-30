@@ -405,14 +405,14 @@
       href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..900;1,900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=1.6.15" />
+    <link rel="stylesheet" href="style.css?v=1.6.16" />
     <link rel="stylesheet" href="assets/vendor/photoswipe-5.4.4/dist/photoswipe.css" />
     <link rel="stylesheet" href="assets/gallery-viewer.css?v=1.6.12" />
     <script defer src="assets/vendor/photoswipe-5.4.4/dist/umd/photoswipe.umd.min.js"></script>
     <script defer src="assets/gallery-viewer.js?v=1.6.12"></script>
   </head>
   <body>
-    <div class="version-tag" title="Site version">V1.6.15</div>
+    <div class="version-tag" title="Site version">V1.6.16</div>
 
     <header class="site-header">
       <div class="top-strip">
@@ -1159,18 +1159,13 @@
                   Destination
                   <input type="text" name="dropoff" list="ride-locations" />
                 </label>
-                <label data-estimate-return hidden>
-                  Time at destination (minutes, optional)
-                  <input type="number" name="destinationStay" min="0" step="1" inputmode="numeric" />
-                </label>
-                <label data-estimate-return hidden>
+              </div>
+              <div class="trip-stops" data-trip-stops></div>
+              <div class="route-fields" data-estimate-return hidden>
+                <label>
                   Final drop-off (if different from pickup)
                   <input type="text" name="finalDropoff" list="ride-locations" />
                 </label>
-              </div>
-              <div class="trip-stops" data-trip-stops>
-                <div class="trip-stop-list" data-stop-list></div>
-                <button class="route-action" type="button" data-add-stop>+ Add stop</button>
               </div>
               <div class="maps-route" data-google-route hidden>
                 <button class="route-action" type="button" data-google-mileage>Get driving miles</button>
@@ -1746,18 +1741,15 @@
             <span data-destination-location-label>Event location</span>
             <input type="text" name="dropoff" list="ride-locations" required />
           </label>
+          <details class="route-planner quote-itinerary full" data-quote-itinerary>
+            <summary>Add your stops <small data-itinerary-optional>(optional)</small><small class="itinerary-main" data-itinerary-main hidden></small></summary>
+            <p class="field-hint">Know your route? Add each stop in order for a more accurate quote.</p>
+            <div class="trip-stops" data-trip-stops></div>
+          </details>
           <label data-quote-final-dropoff hidden>
             Final drop-off (if different from pickup)
             <input type="text" name="finalDropoff" list="ride-locations" placeholder="Leave blank to return to pickup" disabled />
           </label>
-          <details class="route-planner quote-itinerary full" data-quote-itinerary>
-            <summary>Add your stops <small>(optional)</small></summary>
-            <p class="field-hint">Know your route? Add each stop in order for a more accurate quote.</p>
-            <div class="trip-stops" data-trip-stops>
-              <div class="trip-stop-list" data-stop-list></div>
-              <button class="route-action" type="button" data-add-stop>+ Add stop</button>
-            </div>
-          </details>
           <label class="quote-sports-venue" data-quote-sports-venue hidden>
             Sports venue
             <select name="sportsVenue">
@@ -1806,10 +1798,6 @@
                 <select name="destinationPickupTime" data-time-select>
                   <option value="">Select a time</option>
                 </select>
-              </label>
-              <label data-quote-roundtrip-time hidden>
-                Time at destination (minutes, optional)
-                <input type="number" name="destinationStay" min="0" step="1" inputmode="numeric" />
               </label>
               <label>
                 Guest count <span class="field-hint">(up to 14)</span>
@@ -2090,6 +2078,19 @@
       <option value="Cannon Mountain, Franconia, NH"></option>
       <option value="Killington Resort, Killington, VT"></option>
     </datalist>
+    <template id="tripStopsTemplate">
+      <div class="trip-stop-list" data-stop-list></div>
+      <button class="route-action" type="button" data-add-stop>+ Add stop</button>
+      <div class="stay-field" data-destination-stay data-stay-stepper hidden>
+        <span>Time at event <small>(optional)</small></span>
+        <input type="hidden" name="destinationStay" value="0" disabled />
+        <div class="stay-stepper" role="group" aria-label="Time at event">
+          <button type="button" data-stay-step="-15" aria-label="Decrease event time by 15 minutes" disabled>&#9662;</button>
+          <output aria-live="polite">0 hr 00 min</output>
+          <button type="button" data-stay-step="15" aria-label="Increase event time by 15 minutes">&#9652;</button>
+        </div>
+      </div>
+    </template>
     <template id="tripStopTemplate">
       <fieldset class="trip-stop" data-stop>
         <legend data-stop-name></legend>
@@ -2098,27 +2099,29 @@
             Stop location
             <input type="text" name="stopLocation" list="ride-locations" />
           </label>
-          <label data-stop-leg hidden>
-            Which leg?
-            <select name="stopLeg">
-              <option value="outbound">Before the main destination</option>
-              <option value="return">After the main destination</option>
-            </select>
-          </label>
+          <input type="hidden" name="stopMain" value="0" />
           <label>
             Arrival time (optional)
             <input type="time" name="stopArrival" />
           </label>
-          <label>
-            Time at stop (minutes, optional)
-            <input type="number" name="stopStay" min="0" step="1" inputmode="numeric" />
-          </label>
         </div>
-        <button class="route-action" type="button" data-remove-stop>Remove stop</button>
+        <div class="stay-field" data-stay-stepper>
+          <span>Time at stop <small>(optional)</small></span>
+          <input type="hidden" name="stopStay" value="0" />
+          <div class="stay-stepper" role="group" aria-label="Time at stop">
+            <button type="button" data-stay-step="-15" aria-label="Decrease stop time by 15 minutes" disabled>&#9662;</button>
+            <output aria-live="polite">0 hr 00 min</output>
+            <button type="button" data-stay-step="15" aria-label="Increase stop time by 15 minutes">&#9652;</button>
+          </div>
+        </div>
+        <div class="trip-stop-actions">
+          <button class="route-action" type="button" data-main-stop aria-pressed="false"><span aria-hidden="true">&#10003;</span> Main event</button>
+          <button class="route-action" type="button" data-remove-stop>Remove stop</button>
+        </div>
       </fieldset>
     </template>
 
-    <script src="script.js?v=1.6.15"></script>
+    <script src="script.js?v=1.6.16"></script>
     <script defer src="assets/maps-planner.js?v=1.6.14"></script>
   </body>
 </html>

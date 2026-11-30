@@ -871,6 +871,12 @@ a {
   font-weight: 400;
 }
 
+.itinerary-main {
+  display: block;
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
 .quote-itinerary > .field-hint {
   margin: 0.4rem 0 0;
 }
@@ -983,12 +989,59 @@ a {
   font-weight: 700;
 }
 
-.trip-stop [data-remove-stop] {
+.trip-stop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
   margin-top: 0.65rem;
 }
 
+.trip-stop-actions [aria-pressed="true"] {
+  border-color: var(--brand-sky);
+  background: rgba(55, 178, 245, 0.16);
+  color: var(--text-main);
+}
+
+.trip-stop-actions [data-main-stop] span {
+  visibility: hidden;
+}
+
+.trip-stop-actions [aria-pressed="true"] span {
+  visibility: visible;
+}
+
+.stay-field {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+  color: var(--text-soft);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.stay-stepper {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(6.2rem, max-content) 2.75rem;
+  gap: 0.35rem;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.stay-stepper output {
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.stay-stepper [data-stay-step] {
+  width: 100%;
+  padding: 0;
+}
+
 .route-action,
-.hours-stepper button {
+.hours-stepper button,
+.stay-stepper button {
   min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -1002,8 +1055,14 @@ a {
 }
 
 .route-action:hover,
-.hours-stepper button:hover:not(:disabled) {
+.hours-stepper button:hover:not(:disabled),
+.stay-stepper button:hover:not(:disabled) {
   border-color: var(--brand-sky);
+}
+
+.stay-stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .estimate-hours,

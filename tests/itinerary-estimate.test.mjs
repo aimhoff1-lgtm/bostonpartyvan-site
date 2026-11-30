@@ -5,8 +5,8 @@ import vm from "node:vm";
 
 const script = await readFile(new URL("../script.js", import.meta.url), "utf8");
 const helpers = script.slice(script.indexOf("function readTripStops("), script.indexOf("if (estimateForm && estimateResult)"));
-const { readTripStops, readEstimateMileage, suggestedDriveShare } = vm.runInNewContext(
-  `${helpers}\n({ readTripStops, readEstimateMileage, suggestedDriveShare })`
+const { readTripStops, readEstimateMileage, readEstimateWaypoints, suggestedDriveShare, formatTripStay } = vm.runInNewContext(
+  `${helpers}\n({ readTripStops, readEstimateMileage, readEstimateWaypoints, suggestedDriveShare, formatTripStay })`
 );
 
 function entries(values) {
@@ -17,20 +17,35 @@ function entries(values) {
   return data;
 }
 
-test("blank rows are ignored without misaligning stop times and return legs", () => {
+test("blank rows are ignored without misaligning stop times or the main event", () => {
   const data = entries({
     stopLocation: ["", " TD Garden "],
     stopArrival: ["", "17:45"],
     stopStay: ["90", "15"],
-    stopLeg: ["outbound", "return"],
+    stopMain: ["0", "1"],
   });
-  const [stop] = readTripStops(data, true);
-  assert.equal(readTripStops(data, true).length, 1);
+  const [stop] = readTripStops(data);
+  assert.equal(readTripStops(data).length, 1);
   assert.equal(stop.location, "TD Garden");
   assert.equal(stop.arrival, "17:45");
   assert.equal(stop.stay, 15);
-  assert.equal(stop.leg, "return");
-  assert.equal(readTripStops(data, false)[0].leg, "outbound");
+  assert.equal(stop.main, true);
+});
+
+test("a marked event replaces the simple destination without reordering stops", () => {
+  const data = entries({
+    pickup: "Office", dropoff: "Unused simple destination", tripDirection: "roundTrip",
+    stopLocation: ["Dinner", "Main event", "Late stop"], stopMain: ["0", "1", "0"],
+    stopStay: ["30", "75", "15"], destinationStay: "90", finalDropoff: "Hotel", miles: 12, hours: 4,
+  });
+  assert.deepEqual(Array.from(readEstimateWaypoints(data)), ["Office", "Dinner", "Main event", "Late stop", "Hotel"]);
+  assert.equal(suggestedDriveShare(data).stopMinutes, 120);
+  assert.equal(formatTripStay(75), "1 hr 15 min");
+  data.delete("stopMain");
+  assert.deepEqual(Array.from(readEstimateWaypoints(data)), ["Office", "Dinner", "Main event", "Late stop", "Unused simple destination", "Hotel"]);
+  assert.equal(suggestedDriveShare(data).stopMinutes, 210);
+  data.delete("finalDropoff");
+  assert.equal(readEstimateWaypoints(data).at(-1), "Office");
 });
 
 test("round-trip mileage doubles one-way entries but not total-route entries", () => {

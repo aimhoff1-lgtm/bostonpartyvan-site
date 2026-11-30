@@ -171,13 +171,15 @@ async function main() {
         await estimate.locator(".segment-option").filter({ hasText: "Round trip" }).click();
         await estimate.locator("[data-estimate-route] > summary").click();
         await estimate.locator('[name="pickup"]').fill("33 Arch Street, Boston MA");
-        await estimate.locator('[name="dropoff"]').fill("214 Charles St, Boston, MA");
         await estimate.locator('[name="finalDropoff"]').fill("445 Hanover St, Boston MA");
-        await estimate.locator('[name="destinationStay"]').fill("90");
         await estimate.getByRole("button", { name: "Add stop" }).click();
-        await estimate.locator('[name="stopLocation"]').fill("TD Garden");
-        await estimate.locator('[name="stopLeg"]').selectOption("return");
-        await estimate.locator('[name="stopStay"]').fill("30");
+        const estimateStops = estimate.locator("[data-stop]");
+        await estimateStops.first().locator('[name="stopLocation"]').fill("214 Charles St, Boston, MA");
+        await estimateStops.first().getByRole("button", { name: "Main event", exact: true }).click();
+        for (let i = 0; i < 6; i++) await estimateStops.first().getByRole("button", { name: "Increase stop time by 15 minutes" }).click();
+        await estimate.getByRole("button", { name: "Add stop" }).click();
+        await estimateStops.nth(1).locator('[name="stopLocation"]').fill("TD Garden");
+        for (let i = 0; i < 2; i++) await estimateStops.nth(1).getByRole("button", { name: "Increase stop time by 15 minutes" }).click();
         await estimate.locator('[name="miles"]').fill("8");
         await estimate.locator('[name="totalRouteMiles"]').check();
         assert.match(await estimate.locator("[data-pace-suggestion-text]").textContent(), /25% driving.*19 min.*120 min/);
@@ -185,9 +187,12 @@ async function main() {
         assert.equal(await estimate.locator('[name="activityLevel"]').inputValue(), "25");
         await estimateQuote.click();
         assert.equal(await page.locator('#quoteForm [name="finalDropoff"]').inputValue(), "445 Hanover St, Boston MA");
-        assert.equal(await page.locator('#quoteForm [name="stopLocation"]').inputValue(), "TD Garden");
-        assert.equal(await page.locator('#quoteForm [name="stopLeg"]').inputValue(), "return");
-        assert.equal(await page.locator('#quoteForm [name="stopStay"]').inputValue(), "30");
+        const quoteStops = page.locator('#quoteForm [data-stop]');
+        assert.equal(await quoteStops.first().getByRole("button", { name: "Main event", pressed: true }).count(), 1);
+        assert.equal(await quoteStops.first().locator('[name="stopLocation"]').inputValue(), "214 Charles St, Boston, MA");
+        assert.equal(await quoteStops.nth(1).locator('[name="stopLocation"]').inputValue(), "TD Garden");
+        assert.equal(await quoteStops.nth(1).locator('[name="stopStay"]').inputValue(), "30");
+        assert.equal(await page.locator('#quoteForm [name="dropoff"]').isVisible(), false);
         await visit(origin + "/guides/boston-holiday-party-transportation/");
         await page.locator(".winter-guide-intro a[href$='#pricing']").click();
         await page.waitForURL((url) => url.searchParams.get("estimate") === "holiday" && url.hash === "#pricing");
@@ -213,25 +218,37 @@ async function main() {
       await form.locator(".segment-option").filter({ hasText: "Round trip" }).click();
       await form.locator('[name="pickupDate"]').fill("2026-12-10");
       await form.locator('[name="pickup"]').fill(alternateDropoff ? "33 Arch Street, Boston MA" : "Somerville");
-      await form.locator('[name="dropoff"]').fill(alternateDropoff ? "214 Charles St, Boston, MA" : "Wachusett Mountain");
+      if (!alternateDropoff) await form.locator('[name="dropoff"]').fill("Wachusett Mountain");
       if (alternateDropoff) {
         assert.equal(await form.locator("[data-quote-final-dropoff]").isVisible(), true);
         assert.equal(await form.locator('[name="finalDropoff"]').getAttribute("required"), null);
         await form.locator('[name="finalDropoff"]').fill("445 Hanover St, Boston MA");
-        await form.getByRole("button", { name: "Add stop" }).click();
-        const stop = form.locator("[data-stop]").first();
+        await form.locator("[data-quote-itinerary] summary").tap();
+        const event = form.locator("[data-stop]").first();
+        await event.locator('[name="stopLocation"]').fill("214 Charles St, Boston, MA");
+        await event.getByRole("button", { name: "Main event", exact: true }).tap();
+        assert.ok(await form.locator('[name="dropoff"]').isDisabled());
+        for (let i = 0; i < 5; i++) await event.getByRole("button", { name: "Increase stop time by 15 minutes" }).tap();
+        await event.screenshot({ path: path.join(output, `${prefix}main-event-${viewport.width}.png`), animations: "disabled", style: ".site-header, .mobile-callbar { visibility: hidden !important; }" });
+        await form.getByRole("button", { name: "Add stop" }).tap();
+        const stop = form.locator("[data-stop]").nth(1);
         await stop.locator('[name="stopLocation"]').fill("td garden");
         assert.ok(await stop.locator('[name="stopLocation"]').evaluate((el) => Array.from(el.list.options).some((option) => option.value.startsWith("TD Garden"))));
-        await stop.locator('[name="stopLeg"]').selectOption("return");
         await stop.locator('[name="stopArrival"]').fill("17:45");
-        await stop.locator('[name="stopStay"]').fill("15");
+        await stop.getByRole("button", { name: "Increase stop time by 15 minutes" }).tap();
         await form.getByRole("button", { name: "Add stop" }).click();
-        await form.getByRole("button", { name: "Remove stop 2" }).click();
+        await form.getByRole("button", { name: "Remove stop 3" }).click();
       }
       await form.locator(".quote-details > summary").click();
       if (alternateDropoff) {
         await form.locator('[name="pickupTime"]').selectOption("15:45");
         await form.locator('[name="destinationPickupTime"]').selectOption("17:30");
+      } else {
+        await form.locator("[data-quote-itinerary] summary").click();
+        const eventTime = form.getByRole("button", { name: "Increase event time by 15 minutes" });
+        await eventTime.click();
+        await eventTime.click();
+        await form.locator("[data-quote-itinerary] summary").click();
       }
       await form.locator('[name="contactPreference"]').selectOption("text");
       assert.equal(await form.locator('[name="phone"]').getAttribute("required"), "");
@@ -295,18 +312,34 @@ async function main() {
       assert.equal(await form.locator('[name="name"]').inputValue(), "");
       assert.equal(await page.locator(".quote-email-fallback").isVisible(), false);
       assert.equal(payloads.length, 3);
-      assert.equal(payloads.at(-1)["Trip type"], alternateDropoff ? "Custom Trip" : "Ski Trip");
+      const inquiry = payloads.at(-1);
+      assert.equal(inquiry.Name, "Browser Test");
+      assert.equal(inquiry.Email, "browser-test@example.com");
+      assert.equal(inquiry._replyto, inquiry.Email);
+      assert.equal(inquiry["Trip type"], alternateDropoff ? "Custom Trip" : "Ski Trip");
+      assert.equal(inquiry["Event date"], "Thursday, December 10, 2026");
+      assert.equal(inquiry.Direction, "Round trip");
+      assert.equal(inquiry["Guest count"], "12");
       const receipt = (await receiptRequest).postDataJSON();
       assert.equal(receipt.eventType, alternateDropoff ? "other" : "ski");
       assert.equal(receipt.eventTypeLabel, alternateDropoff ? "Custom Trip" : "Ski Trip");
       if (alternateDropoff) {
-        assert.equal(payloads.at(-1)["Pickup location"], "33 Arch Street, Boston MA");
-        assert.equal(payloads.at(-1)["Pickup time"], "3:45 PM");
-        assert.equal(payloads.at(-1)["Event location"], "214 Charles St, Boston, MA");
-        assert.equal(payloads.at(-1)["Return pickup time"], "5:30 PM");
-        assert.equal(payloads.at(-1)["Final drop-off location"], "445 Hanover St, Boston MA");
-        assert.equal(payloads.at(-1)["Stop 1 (return)"], "td garden | Arrive 5:45 PM | 15 min at stop");
+        assert.equal(inquiry["Pickup location"], "33 Arch Street, Boston MA");
+        assert.equal(inquiry["Pickup time"], "3:45 PM");
+        assert.equal(inquiry["Stop 1 (main event)"], "214 Charles St, Boston, MA | 1 hr 15 min at stop");
+        assert.equal(inquiry["Event location"], undefined);
+        assert.equal(inquiry["Time at destination"], undefined);
+        assert.equal(inquiry["Return pickup time"], "5:30 PM");
+        assert.equal(inquiry["Final drop-off location"], "445 Hanover St, Boston MA");
+        assert.equal(inquiry["Stop 2"], "td garden | Arrive 5:45 PM | 0 hr 15 min at stop");
+        assert.deepEqual(Object.keys(inquiry).filter((key) => key.startsWith("Stop ")), ["Stop 1 (main event)", "Stop 2"]);
         assert.equal(await form.locator("[data-stop]").count(), 0);
+      } else {
+        assert.equal(inquiry["Pickup location"], "Somerville");
+        assert.equal(inquiry["Event location"], "Wachusett Mountain");
+        assert.equal(inquiry["Time at destination"], "0 hr 30 min");
+        assert.equal(inquiry["Final drop-off location"], "Same as pickup location");
+        assert.equal(Object.keys(inquiry).some((key) => key.startsWith("Stop ")), false);
       }
       assert.equal(payloads.at(-1)["Latest landing page"], landing);
       assert.match(payloads.at(-1)["Lead source"], /winter-test/);
@@ -334,6 +367,7 @@ async function main() {
               headings: doc.querySelectorAll("h1").length,
               canonical: doc.querySelector('link[rel="canonical"]')?.getAttribute("href"),
               title: doc.title,
+              version: doc.querySelector(".version-tag")?.textContent.trim().replace(/^V/, ""),
               description: doc.querySelector('meta[name="description"]')?.content,
               schema: [...doc.querySelectorAll('script[type="application/ld+json"]')].map((node) => JSON.parse(node.textContent)),
               scripts: [...doc.querySelectorAll("script[src]")].map((node) => node.getAttribute("src")),
@@ -343,7 +377,8 @@ async function main() {
           assert.equal(details.canonical, canonical, pathname);
           assert.ok(details.title && details.description, pathname);
           assert.ok(details.schema.length, pathname);
-          const version = pathname === "/" ? "1.6.14-maps" : "1.6.3-inquiries";
+          const version = pathname === "/" ? details.version : "1.6.3-inquiries";
+          assert.ok(version, pathname);
           assert.ok(details.scripts.some((src) => src.endsWith(`script.js?v=${version}`)), pathname);
         }
         console.log(`Checked ${urls.length} sitemap pages, canonical URLs, structured data, and current tracking assets`);

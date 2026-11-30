@@ -61,9 +61,19 @@ async function checkManualQuote(page, intakes, mobile) {
       else await summary.click();
       const stops = quote.locator("[data-stop]");
       await stops.first().getByLabel("Stop location").fill("First venue, Boston");
-      await stops.first().getByLabel("Time at stop", { exact: false }).fill("45");
+      const stepUp = stops.first().getByRole("button", { name: "Increase stop time by 15 minutes" });
+      const stepDown = stops.first().getByRole("button", { name: "Decrease stop time by 15 minutes" });
+      assert.equal(await stepDown.isDisabled(), true);
+      for (let i = 0; i < 5; i++) await stepUp.click();
+      assert.equal(await stops.first().locator("output").textContent(), "1 hr 15 min");
+      await stepDown.click();
+      assert.equal(await stops.first().locator("output").textContent(), "1 hr 00 min");
+      await stepUp.click();
       await quote.getByRole("button", { name: "+ Add stop", exact: true }).click();
       await stops.nth(1).getByLabel("Stop location").fill("Second venue, Boston");
+      await stops.first().getByRole("button", { name: "Main event", exact: true }).click();
+      await stops.nth(1).getByRole("button", { name: "Main event", exact: true }).click();
+      assert.equal(await stops.first().getByRole("button", { name: "Main event", pressed: false }).count(), 1);
       await summary.click();
       assert.equal(await stops.first().isVisible(), false);
     }
@@ -72,9 +82,10 @@ async function checkManualQuote(page, intakes, mobile) {
     else await send.click();
     await page.locator("#quoteSuccess.success").waitFor();
     assert.equal(intakes.at(-1)["Pickup location"], "TD Garden");
+    assert.equal(intakes.at(-1).Duration, "4 hours");
     if (withStops) {
-      assert.match(intakes.at(-1)["Stop 1"], /^First venue, Boston.*45 min/);
-      assert.equal(intakes.at(-1)["Stop 2"], "Second venue, Boston");
+      assert.match(intakes.at(-1)["Stop 1"], /^First venue, Boston.*1 hr 15 min/);
+      assert.equal(intakes.at(-1)["Stop 2 (main event)"], "Second venue, Boston");
     } else {
       assert.equal(intakes.at(-1)["Stop 1"], undefined);
     }
@@ -159,15 +170,24 @@ async function run(browser, viewport, enabled) {
     await estimator.locator(".segment-option").filter({ hasText: "Round trip" }).click();
     await estimator.locator("[data-estimate-route] summary").click();
     await estimator.locator('[name="pickup"]').fill("33 Arch Street, Boston, MA");
-    await estimator.locator('[name="dropoff"]').fill("TD Garden");
-    await prediction.click();
-    await page.waitForFunction(() => document.querySelector('#estimateForm [name="dropoff"]').value.startsWith("100 Legends"));
+    await estimator.locator('[name="dropoff"]').fill("Unused simple destination");
     await estimator.locator('[name="finalDropoff"]').fill("445 Hanover St, Boston, MA");
     await estimator.locator("[data-add-stop]").click();
-    const stop = estimator.locator("[data-stop]");
+    const stops = estimator.locator("[data-stop]");
+    await stops.first().locator('[name="stopLocation"]').fill("TD Garden");
+    await prediction.click();
+    await page.waitForFunction(() => document.querySelector('#estimateForm [name="stopLocation"]').value.startsWith("100 Legends"));
+    const mainEvent = stops.first().getByRole("button", { name: "Main event", exact: true });
+    await mainEvent.click();
+    assert.equal(await estimator.locator('[name="dropoff"]').isVisible(), false);
+    await mainEvent.click();
+    assert.equal(await estimator.locator('[name="dropoff"]').inputValue(), "Unused simple destination");
+    assert.equal(await estimator.locator('[name="dropoff"]').isVisible(), true);
+    await mainEvent.click();
+    await estimator.locator("[data-add-stop]").click();
+    const stop = stops.nth(1);
     await stop.locator('[name="stopLocation"]').fill("214 Charles St, Boston, MA");
-    await stop.locator('[name="stopLeg"]').selectOption("return");
-    await stop.locator('[name="stopStay"]').fill("90");
+    for (let i = 0; i < 6; i++) await stop.getByRole("button", { name: "Increase stop time by 15 minutes" }).click();
     const button = estimator.getByRole("button", { name: "Get driving miles" });
     await button.click();
     await page.waitForFunction(() => document.querySelector('[name="miles"]').value === "50");
