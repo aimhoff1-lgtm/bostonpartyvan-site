@@ -27,7 +27,8 @@
   ],
   "vars": {
     "PUBLIC_SITE_URL": "https://www.bostonpartyvan.com",
-    "BOOKING_NOTIFICATION_EMAIL": "bostonpartyvan@gmail.com"
+    "BOOKING_NOTIFICATION_EMAIL": "bostonpartyvan@gmail.com",
+    "QUOTE_FOLLOWUP_ENABLED": "true"
   },
   "compatibility_flags": [
     "nodejs_compat"
