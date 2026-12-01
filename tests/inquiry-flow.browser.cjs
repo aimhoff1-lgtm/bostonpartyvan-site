@@ -168,31 +168,39 @@ async function main() {
 
         const estimate = page.locator("#estimateForm");
         await estimate.locator('[name="multiDay"]').uncheck();
-        await estimate.locator(".segment-option").filter({ hasText: "Round trip" }).click();
         await estimate.locator("[data-estimate-route] > summary").click();
         await estimate.locator('[name="pickup"]').fill("33 Arch Street, Boston MA");
-        await estimate.locator('[name="finalDropoff"]').fill("445 Hanover St, Boston MA");
+        const estimateDropoff = estimate.getByLabel("Final drop-off");
+        const estimateReturn = estimate.getByRole("checkbox", { name: "Same as pickup location" });
+        await estimateDropoff.fill("445 Hanover St, Boston MA");
+        await estimateReturn.check();
+        assert.equal(await estimateDropoff.inputValue(), "33 Arch Street, Boston MA");
+        await estimate.locator('[name="pickup"]').fill("200 Atlantic Avenue, Boston MA");
+        assert.equal(await estimateDropoff.inputValue(), "200 Atlantic Avenue, Boston MA");
+        await estimateReturn.uncheck();
+        assert.equal(await estimateDropoff.inputValue(), "445 Hanover St, Boston MA");
         await estimate.getByRole("button", { name: "Add stop" }).click();
         const estimateStops = estimate.locator("[data-stop]");
         await estimateStops.first().locator('[name="stopLocation"]').fill("214 Charles St, Boston, MA");
-        await estimateStops.first().getByRole("button", { name: "Main event", exact: true }).click();
+        await estimateStops.first().getByRole("checkbox", { name: "Main venue" }).check();
+        await estimateStops.first().locator('[name="stopEventStart"]').fill("17:30");
         for (let i = 0; i < 6; i++) await estimateStops.first().getByRole("button", { name: "Increase stop time by 15 minutes" }).click();
         await estimate.getByRole("button", { name: "Add stop" }).click();
         await estimateStops.nth(1).locator('[name="stopLocation"]').fill("TD Garden");
         for (let i = 0; i < 2; i++) await estimateStops.nth(1).getByRole("button", { name: "Increase stop time by 15 minutes" }).click();
         await estimate.locator('[name="miles"]').fill("8");
-        await estimate.locator('[name="totalRouteMiles"]').check();
         assert.match(await estimate.locator("[data-pace-suggestion-text]").textContent(), /25% driving.*19 min.*120 min/);
         await estimate.locator("[data-apply-pace]").click();
         assert.equal(await estimate.locator('[name="activityLevel"]').inputValue(), "25");
         await estimateQuote.click();
-        assert.equal(await page.locator('#quoteForm [name="finalDropoff"]').inputValue(), "445 Hanover St, Boston MA");
+        assert.equal(await page.locator('#quoteForm [name="dropoff"]').inputValue(), "445 Hanover St, Boston MA");
         const quoteStops = page.locator('#quoteForm [data-stop]');
-        assert.equal(await quoteStops.first().getByRole("button", { name: "Main event", pressed: true }).count(), 1);
+        assert.equal(await quoteStops.first().getByRole("checkbox", { name: "Main venue" }).isChecked(), true);
+        assert.equal(await quoteStops.first().locator('[name="stopEventStart"]').inputValue(), "17:30");
         assert.equal(await quoteStops.first().locator('[name="stopLocation"]').inputValue(), "214 Charles St, Boston, MA");
         assert.equal(await quoteStops.nth(1).locator('[name="stopLocation"]').inputValue(), "TD Garden");
         assert.equal(await quoteStops.nth(1).locator('[name="stopStay"]').inputValue(), "30");
-        assert.equal(await page.locator('#quoteForm [name="dropoff"]').isVisible(), false);
+        assert.equal(await page.locator('#quoteForm [name="dropoff"]').isVisible(), true);
         await visit(origin + "/guides/boston-holiday-party-transportation/");
         await page.locator(".winter-guide-intro a[href$='#pricing']").click();
         await page.waitForURL((url) => url.searchParams.get("estimate") === "holiday" && url.hash === "#pricing");
@@ -209,32 +217,42 @@ async function main() {
       const form = page.locator("#quoteForm");
       assert.equal(await form.locator('[name="eventType"]').inputValue(), "ski");
       const alternateDropoff = viewport.width === 390;
+      const sameAsPickup = viewport.width === 320;
       assert.equal(await form.locator('[name="utm_campaign"]').inputValue(), "winter-test");
       assert.equal(await form.locator('[name="lead_landing_page"]').inputValue(), "/");
       assert.equal(await form.locator('[name="lead_last_landing_page"]').inputValue(), landing);
       await form.locator('[name="name"]').fill("Browser Test");
       await form.locator('[name="email"]').fill("browser-test@example.com");
       if (alternateDropoff) await form.locator('[name="eventType"]').selectOption("other");
-      await form.locator(".segment-option").filter({ hasText: "Round trip" }).click();
+      assert.equal(await form.locator('[name="tripDirection"]').count(), 0);
       await form.locator('[name="pickupDate"]').fill("2026-12-10");
       await form.locator('[name="pickup"]').fill(alternateDropoff ? "33 Arch Street, Boston MA" : "Somerville");
-      if (!alternateDropoff) await form.locator('[name="dropoff"]').fill("Wachusett Mountain");
+      if (sameAsPickup) {
+        await form.getByRole("button", { name: "Add stop", exact: true }).click();
+        await form.getByLabel("Stop location").fill("Wachusett Mountain");
+        await form.getByRole("checkbox", { name: "Same as pickup location" }).check();
+        assert.equal(await form.getByLabel("Final drop-off").inputValue(), "Somerville");
+      } else if (!alternateDropoff) {
+        await form.getByLabel("Final drop-off").fill("Wachusett Mountain");
+      }
       if (alternateDropoff) {
-        assert.equal(await form.locator("[data-quote-final-dropoff]").isVisible(), true);
-        assert.equal(await form.locator('[name="finalDropoff"]').getAttribute("required"), null);
-        await form.locator('[name="finalDropoff"]').fill("445 Hanover St, Boston MA");
-        await form.locator("[data-quote-itinerary] summary").tap();
+        await form.getByLabel("Final drop-off").fill("445 Hanover St, Boston MA");
+        const route = form.locator("[data-quote-route]");
+        assert.equal(await route.locator("[data-stop]").count(), 0);
+        await route.screenshot({ path: path.join(output, `${prefix}inline-stops-${viewport.width}.png`), animations: "disabled", style: ".site-header, .mobile-callbar { visibility: hidden !important; }" });
+        await route.getByRole("button", { name: "Add stop", exact: true }).tap();
         const event = form.locator("[data-stop]").first();
         await event.locator('[name="stopLocation"]').fill("214 Charles St, Boston, MA");
-        await event.getByRole("button", { name: "Main event", exact: true }).tap();
-        assert.ok(await form.locator('[name="dropoff"]').isDisabled());
+        assert.equal(await event.locator('[name="stopEventStart"]').isVisible(), false);
+        await event.getByRole("checkbox", { name: "Main venue" }).check();
+        assert.equal(await form.getByLabel("Final drop-off").isEnabled(), true);
+        await event.locator('[name="stopEventStart"]').fill("17:15");
         for (let i = 0; i < 5; i++) await event.getByRole("button", { name: "Increase stop time by 15 minutes" }).tap();
         await event.screenshot({ path: path.join(output, `${prefix}main-event-${viewport.width}.png`), animations: "disabled", style: ".site-header, .mobile-callbar { visibility: hidden !important; }" });
         await form.getByRole("button", { name: "Add stop" }).tap();
         const stop = form.locator("[data-stop]").nth(1);
         await stop.locator('[name="stopLocation"]').fill("td garden");
-        assert.ok(await stop.locator('[name="stopLocation"]').evaluate((el) => Array.from(el.list.options).some((option) => option.value.startsWith("TD Garden"))));
-        await stop.locator('[name="stopArrival"]').fill("17:45");
+        assert.equal(await stop.locator('[name="stopLocation"]').getAttribute("list"), null);
         await stop.getByRole("button", { name: "Increase stop time by 15 minutes" }).tap();
         await form.getByRole("button", { name: "Add stop" }).click();
         await form.getByRole("button", { name: "Remove stop 3" }).click();
@@ -242,13 +260,7 @@ async function main() {
       await form.locator(".quote-details > summary").click();
       if (alternateDropoff) {
         await form.locator('[name="pickupTime"]').selectOption("15:45");
-        await form.locator('[name="destinationPickupTime"]').selectOption("17:30");
-      } else {
-        await form.locator("[data-quote-itinerary] summary").click();
-        const eventTime = form.getByRole("button", { name: "Increase event time by 15 minutes" });
-        await eventTime.click();
-        await eventTime.click();
-        await form.locator("[data-quote-itinerary] summary").click();
+        await form.locator('[name="destinationDropoffTime"]').selectOption("19:30");
       }
       await form.locator('[name="contactPreference"]').selectOption("text");
       assert.equal(await form.locator('[name="phone"]').getAttribute("required"), "");
@@ -318,27 +330,41 @@ async function main() {
       assert.equal(inquiry._replyto, inquiry.Email);
       assert.equal(inquiry["Trip type"], alternateDropoff ? "Custom Trip" : "Ski Trip");
       assert.equal(inquiry["Event date"], "Thursday, December 10, 2026");
-      assert.equal(inquiry.Direction, "Round trip");
+      assert.equal(inquiry.Direction, undefined);
       assert.equal(inquiry["Guest count"], "12");
       const receipt = (await receiptRequest).postDataJSON();
       assert.equal(receipt.eventType, alternateDropoff ? "other" : "ski");
       assert.equal(receipt.eventTypeLabel, alternateDropoff ? "Custom Trip" : "Ski Trip");
+      assert.match(receipt.ownerPlan.id, /^[a-f0-9-]{36}$/);
+      assert.equal(receipt.ownerPlan.date, "2026-12-10");
+      assert.equal(receipt.ownerPlan.dropoff, inquiry["Final drop-off"]);
+      assert.equal(inquiry.ownerPlan, undefined);
       if (alternateDropoff) {
         assert.equal(inquiry["Pickup location"], "33 Arch Street, Boston MA");
         assert.equal(inquiry["Pickup time"], "3:45 PM");
-        assert.equal(inquiry["Stop 1 (main event)"], "214 Charles St, Boston, MA | 1 hr 15 min at stop");
+        assert.equal(inquiry["Stop 1 (main venue)"], "214 Charles St, Boston, MA | Main event starts 5:15 PM | 1 hr 15 min at stop");
         assert.equal(inquiry["Event location"], undefined);
         assert.equal(inquiry["Time at destination"], undefined);
-        assert.equal(inquiry["Return pickup time"], "5:30 PM");
-        assert.equal(inquiry["Final drop-off location"], "445 Hanover St, Boston MA");
-        assert.equal(inquiry["Stop 2"], "td garden | Arrive 5:45 PM | 0 hr 15 min at stop");
-        assert.deepEqual(Object.keys(inquiry).filter((key) => key.startsWith("Stop ")), ["Stop 1 (main event)", "Stop 2"]);
+        assert.equal(inquiry["Drop-off time"], "7:30 PM");
+        assert.equal(inquiry["Final drop-off"], "445 Hanover St, Boston MA");
+        assert.equal(inquiry["Stop 2"], "td garden | 0 hr 15 min at stop");
+        assert.deepEqual(receipt.ownerPlan.stops, [
+          { location: "214 Charles St, Boston, MA", minutes: 75, main: true, eventStart: "17:15" },
+          { location: "td garden", minutes: 15, main: false, eventStart: "" },
+        ]);
+        assert.equal(receipt.ownerPlan.pickupTime, "15:45");
+        assert.equal(receipt.ownerPlan.dropoffTime, "19:30");
+        assert.deepEqual(Object.keys(inquiry).filter((key) => key.startsWith("Stop ")), ["Stop 1 (main venue)", "Stop 2"]);
         assert.equal(await form.locator("[data-stop]").count(), 0);
+      } else if (sameAsPickup) {
+        assert.equal(inquiry["Pickup location"], "Somerville");
+        assert.equal(inquiry["Stop 1"], "Wachusett Mountain");
+        assert.equal(inquiry["Final drop-off"], "Somerville");
+        assert.equal(receipt.tripDirection, "roundTrip");
+        assert.equal(receipt.ownerPlan.stops[0].minutes, null);
       } else {
         assert.equal(inquiry["Pickup location"], "Somerville");
-        assert.equal(inquiry["Event location"], "Wachusett Mountain");
-        assert.equal(inquiry["Time at destination"], "0 hr 30 min");
-        assert.equal(inquiry["Final drop-off location"], "Same as pickup location");
+        assert.equal(inquiry["Final drop-off"], "Wachusett Mountain");
         assert.equal(Object.keys(inquiry).some((key) => key.startsWith("Stop ")), false);
       }
       assert.equal(payloads.at(-1)["Latest landing page"], landing);

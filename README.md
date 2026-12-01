@@ -143,8 +143,8 @@ touch gestures. Set `BPV_TEST_ORIGIN` to check the public gallery instead.
 
 ### Google Maps in the Quote and Estimate Forms
 
-Without a configured key, location fields keep their built-in suggestions and
-all addresses and mileage can be entered manually. To turn on live lookup:
+Without a configured key, addresses and mileage can still be entered manually.
+Empty address fields never open a suggestion list. To turn on live lookup:
 
 1. Select a billing-enabled BPV project in Google Cloud. Enable **Maps
    JavaScript API**, **Places API (New)**, and **Routes API**.
@@ -159,6 +159,21 @@ all addresses and mileage can be entered manually. To turn on live lookup:
    `file://` previews use the manual fallback, since website key restrictions
    require an HTTP(S) referrer.
 
-Only location searches and explicitly requested routes use Google. The site
-requests only address details and road distance/time, uses no live traffic,
-and leaves the estimator's rates and manual fields unchanged.
+Location searches, requested driving miles, and complete submitted routes may
+use Google. The site requests only address and routing information, uses no
+live traffic, and leaves manual entry available.
+
+### Private Quote Follow-ups
+
+FormSubmit remains the inquiry inbox. After it accepts an inquiry, the Worker
+can email an internal estimate and a separate forward-ready quote to
+`bostonpartyvan@gmail.com`. Both use the standard rates in
+`assets/quote-pricing.js`. The existing customer confirmation never includes
+pricing. Incomplete or custom trips produce a private review note instead of a
+dollar range.
+
+To activate, configure the existing `RESEND_API_KEY`, a separate
+`GOOGLE_MAPS_SERVER_KEY` restricted to the Routes API, and
+`QUOTE_FOLLOWUP_ENABLED=true` on the production Worker. Do not use the browser
+key for server lookups. The follow-up rate limit in `wrangler.jsonc` applies
+only to the private email workflow; it does not block inquiry submission.

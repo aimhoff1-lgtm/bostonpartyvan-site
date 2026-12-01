@@ -1,4 +1,5 @@
 import { handleEventApi } from "./event-bookings.js";
+import { sendOwnerQuoteFollowup } from "./quote-followup.js";
 
 const DEFAULT_FROM = "Boston Party Van <bookings@bostonpartyvan.com>";
 const ALLOWED_ORIGINS = new Set([
@@ -200,7 +201,7 @@ function buildReceiptEmail(receipt) {
   return { subject: details.subject, text, html };
 }
 
-async function handleQuoteReceipt(request, env) {
+async function handleQuoteReceipt(request, env, ctx) {
   const origin = request.headers.get("Origin");
   if (origin && !ALLOWED_ORIGINS.has(origin)) {
     return Response.json({ success: false, message: "Invalid request origin." }, { status: 403 });
@@ -224,6 +225,12 @@ async function handleQuoteReceipt(request, env) {
   if (!env.RESEND_API_KEY) {
     console.warn("Quote receipt skipped: RESEND_API_KEY is not configured.");
     return Response.json({ success: true });
+  }
+
+  if (origin && receipt.ownerPlan && env.QUOTE_FOLLOWUP_ENABLED === "true") {
+    ctx.waitUntil(sendOwnerQuoteFollowup(
+      receipt, request.headers.get("CF-Connecting-IP"), env, env.RESEND_FROM_EMAIL || DEFAULT_FROM,
+    ).catch((error) => console.error("Owner quote follow-up failed", error.message)));
   }
 
   const receiptEmail = buildReceiptEmail(receipt);
@@ -268,7 +275,7 @@ export default {
     }
 
     if (url.pathname === "/api/quote-receipt" && request.method === "POST") {
-      return handleQuoteReceipt(request, env);
+      return handleQuoteReceipt(request, env, ctx);
     }
 
     if (url.pathname === "/api/maps-config" && request.method === "GET") {

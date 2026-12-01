@@ -862,26 +862,21 @@ a {
   color: var(--text-soft);
 }
 
-.quote-itinerary > summary {
-  padding-block: 0.35rem;
-  font-weight: 700;
+.route-stack {
+  display: grid;
+  gap: 0.82rem;
 }
 
-.quote-itinerary > summary small {
-  font-weight: 400;
+.route-dropoff {
+  display: grid;
+  gap: 0.55rem;
 }
 
-.itinerary-main {
-  display: block;
-  margin-top: 0.25rem;
-  overflow-wrap: anywhere;
+.route-dropoff .check {
+  min-height: 44px;
 }
 
-.quote-itinerary > .field-hint {
-  margin: 0.4rem 0 0;
-}
-
-.route-planner > .route-fields {
+.route-planner > .route-stack {
   margin-top: 0.85rem;
 }
 
@@ -896,10 +891,6 @@ a {
   display: grid;
   gap: 0.6rem;
   justify-items: start;
-}
-
-.route-planner .trip-stops {
-  margin-top: 0.65rem;
 }
 
 .maps-route {
@@ -978,42 +969,101 @@ a {
 
 .trip-stop {
   margin: 0;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  padding: 0;
+  border: 0;
 }
 
 .trip-stop legend {
-  padding-inline: 0.3rem;
-  color: var(--text-main);
-  font-weight: 700;
+  padding: 0;
+  margin-bottom: 0.35rem;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+.trip-stop-location {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.trip-stop-location:has([data-reorder-stop]:not([hidden])) {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
 }
 
 .trip-stop-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.65rem;
+  align-items: end;
+  gap: 0.35rem 1.1rem;
+  margin-top: 0.45rem;
 }
 
-.trip-stop-actions [aria-pressed="true"] {
-  border-color: var(--brand-sky);
-  background: rgba(55, 178, 245, 0.16);
-  color: var(--text-main);
+.route-link {
+  min-height: 44px;
+  padding: 0.35rem 0.1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--brand-sky);
+  cursor: pointer;
+  font-size: 0.9rem;
 }
 
-.trip-stop-actions [data-main-stop] span {
-  visibility: hidden;
+.route-link:hover {
+  text-decoration: underline;
 }
 
-.trip-stop-actions [aria-pressed="true"] span {
-  visibility: visible;
+[data-remove-stop].route-link {
+  width: 44px;
+  padding: 0;
+  font-size: 1.45rem;
+}
+
+.stop-grip.route-link {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.stop-grip.route-link:active {
+  cursor: grabbing;
+}
+
+.trip-stop.sortable-ghost {
+  opacity: 0.35;
+}
+
+.route-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-add-stop] span {
+  padding-right: 0.22rem;
+  font-size: 1.1rem;
+}
+
+.trip-stop .main-venue-check {
+  min-height: 44px;
+  align-items: center;
+}
+
+.trip-stop [data-main-start] {
+  margin-top: 0.5rem;
 }
 
 .stay-field {
   display: grid;
   gap: 0.35rem;
-  margin-top: 0.6rem;
   color: var(--text-soft);
   font-size: 0.92rem;
   font-weight: 600;
