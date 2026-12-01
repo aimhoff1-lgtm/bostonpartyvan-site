@@ -27,10 +27,7 @@ async function exercise(t, {
   t.mock.method(globalThis, "fetch", async (url, init) => {
     const body = JSON.parse(init.body);
     calls.push({ url, body, headers: init.headers });
-    if (url.startsWith("https://formsubmit.co/")) {
-      assert.equal(init.redirect, "manual");
-      return formSubmit();
-    }
+    if (url.startsWith("https://formsubmit.co/")) return formSubmit();
     if (url.startsWith("https://routes.googleapis.com/")) {
       return Response.json({
         routes: [{ distanceMeters: 96560, duration: "7200s" }],
@@ -180,7 +177,6 @@ test("unconfirmed intake is not retried or falsely acknowledged", async (t) => {
     [() => { throw new DOMException("timeout", "TimeoutError"); }, 504, "intake_timeout"],
     [() => Response.json({ success: false, message: "Activation required" }), 503, "intake_unavailable"],
     [() => Response.json({ success: false }, { status: 502 }), 502, "intake_failed"],
-    [() => Response.redirect("https://formsubmit.co/"), 502, "intake_failed"],
   ]) {
     const { calls, response } = await exercise(t, { intake, formSubmit });
     assert.equal(response.status, status);

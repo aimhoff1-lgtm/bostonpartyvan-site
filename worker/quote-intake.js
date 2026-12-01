@@ -49,7 +49,7 @@ export async function submitQuoteIntake(request, env, origin) {
   try {
     const response = await fetch(FORMSUBMIT_URL, {
       method: "POST",
-      redirect: "manual",
+      redirect: "error",
       signal: AbortSignal.timeout(28000),
       headers: { "Content-Type": "application/json", Accept: "application/json", Origin: origin, Referer: `${origin}/` },
       body: JSON.stringify({
@@ -61,19 +61,11 @@ export async function submitQuoteIntake(request, env, origin) {
         _replyto: email,
       }),
     });
-    if (!response.ok) {
-      console.warn("FormSubmit returned an error status", response.status);
-      return failure(502);
-    }
     const result = await response.json();
     if (String(result?.message || "").toLowerCase().includes("activation")) return failure(503, "intake_unavailable");
-    if (result?.success !== true && result?.success !== "true") {
-      console.warn("FormSubmit did not acknowledge the quote intake");
-      return failure(502);
-    }
+    if (!response.ok || (result?.success !== true && result?.success !== "true")) return failure(502);
   } catch (error) {
     // Do not retry automatically: FormSubmit may have accepted the request before timing out.
-    console.warn("FormSubmit request did not complete", error.name);
     if (error.name === "TimeoutError" || error.name === "AbortError") return failure(504, "intake_timeout");
     return failure(502);
   }
