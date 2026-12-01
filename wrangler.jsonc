@@ -20,6 +20,11 @@
   ],
   "ratelimits": [
     {
+      "name": "QUOTE_INTAKE_RATE_LIMIT",
+      "namespace_id": "14629",
+      "simple": { "limit": 6, "period": 60 }
+    },
+    {
       "name": "QUOTE_FOLLOWUP_RATE_LIMIT",
       "namespace_id": "14628",
       "simple": { "limit": 6, "period": 60 }
