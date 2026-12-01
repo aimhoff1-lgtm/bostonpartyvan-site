@@ -23,7 +23,6 @@ test("seasonal promotion preserves the normal brand, cover, and inquiry flow", (
   assert.match(html, /<a href="#services">Trip Menu<\/a>/);
   assert.equal((html.match(/class="quick-action-card"/g) || []).length, 3);
   assert.equal((html.match(/class="winter-trip"/g) || []).length, 2);
-  assert.ok(html.indexOf('class="section winter-highlight"') < html.indexOf('id="services"'));
   assert.doesNotMatch(html, /hero-van-photo|holiday-hero|seasonal-card|data-quote-trip="(?:christmas-party|winter)"/);
   assert.doesNotMatch(script, /packageName: "(?:Holiday Transportation|Office Holiday Party|Christmas Party Transportation|Ski and Snowboard Trip|Winter Group Outing)"/);
   assert.match(photos, /href="index\.html#quote">Request a Quote/);
@@ -42,24 +41,14 @@ test("the gallery retains the first four van photos without visible captions", a
   assert.doesNotMatch(photos, /Coming soon|coming soon/);
 });
 
-test("winter cards use activity photos and link four dated events to their organizers", () => {
+test("winter cards lead the trip menu without the homepage holiday calendar", () => {
+  assert.match(html, /<section id="services"[^>]*>\s*[\s\S]*?<div class="trip-menu-wrap"[^>]*>\s*<section id="winter"[\s\S]*?<\/section>\s*<div class="package-grid">/);
   const section = html.match(/<section id="winter"[\s\S]*?<\/section>/)?.[0];
   assert.ok(section);
   assert.match(section, /assets\/images\/nightlife\.jpg/);
   assert.match(section, /assets\/images\/mountain-apres-ski-party\.jpg/);
   assert.doesNotMatch(section, /van-2026|Christmas parties/);
-  for (const [url, start, end] of [
-    ["https://www.sowaboston.com/sowa-christmas-market/", "2026-11-20", "2026-12-27"],
-    ["https://www.lasaletteattleboroshrine.org/christmas-festival", "2026-11-21", "2027-01-03"],
-    ["https://thetrustees.org/program/winterlights-massachusetts/", "2026-11-27", "2027-01-02"],
-    ["https://christmasprelude.com/schedule/", "2026-12-03", "2026-12-13"]
-  ]) {
-    assert.ok(section.includes(`href="${url}" target="_blank" rel="noopener noreferrer"`));
-    assert.ok(section.includes(`datetime="${start}"`));
-    assert.ok(section.includes(`datetime="${end}"`));
-  }
-  assert.match(section, /Admission is separate/);
-  assert.match(section, /BPV is unavailable December 25, 2026 through January 4, 2027/);
+  assert.doesNotMatch(html, /2026 holiday calendar|SoWa Christmas Market|La Salette Festival of Lights|winter-event-list/);
 });
 
 test("both forms and both winter cards offer Holiday Party and Ski Trip", () => {

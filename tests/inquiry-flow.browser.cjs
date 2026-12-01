@@ -73,7 +73,7 @@ async function main() {
       assert.match(await page.locator(".hero h1").evaluate((el) => getComputedStyle(el).fontFamily), /Archivo/);
       assert.equal(await page.locator(".hero h1").textContent(), "Boston Party Van");
       assert.equal(await page.locator("#offers").count(), 0);
-      assert.equal(await page.locator(".winter-trip").count(), 2);
+      assert.equal(await page.locator("#services #winter .winter-trip").count(), 2);
       await noOverflow();
       const framing = await page.evaluate(() => ({
         nextSectionTop: document.querySelector(".quick-action-card h2").getBoundingClientRect().bottom,
@@ -97,6 +97,20 @@ async function main() {
         await page.locator(".main-nav a[href='#quote']").click();
         assert.equal(await page.locator(".menu-toggle").getAttribute("aria-expanded"), "false");
       }
+
+      const winterCards = page.locator("#services #winter");
+      await page.locator("#services .section-head").evaluate((el) => {
+        el.scrollIntoView({ block: "start", behavior: "instant" });
+        window.scrollBy({ top: -40, behavior: "instant" });
+      });
+      await page.waitForFunction(() => document.querySelector("#services").classList.contains("in-view"));
+      await winterCards.locator("img").evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
+      const winterColumns = await winterCards.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+      assert.equal(winterColumns, viewport.width <= 620 ? 1 : 2);
+      const winterImageHeights = await winterCards.locator("img").evaluateAll((images) => images.map((img) => img.getBoundingClientRect().height));
+      assert.ok(winterImageHeights.every((height) => height > (mobile ? 160 : 185)), JSON.stringify(winterImageHeights));
+      await noOverflow();
+      await page.screenshot({ path: path.join(output, `${prefix}trip-menu-${viewport.width}.png`), animations: "disabled", style: ".site-header, .mobile-callbar { visibility: hidden !important; }" });
 
       const fleetModes = page.locator("#fleet .fleet-modes");
       await fleetModes.scrollIntoViewIfNeeded();
