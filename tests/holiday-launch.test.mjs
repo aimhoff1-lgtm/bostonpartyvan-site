@@ -51,6 +51,14 @@ test("winter cards lead the trip menu without the homepage holiday calendar", ()
   assert.doesNotMatch(html, /2026 holiday calendar|SoWa Christmas Market|La Salette Festival of Lights|winter-event-list/);
 });
 
+test("golf, Cape Cod, and island trips appear at the end of the trip menu", () => {
+  const tripMenu = html.match(/<section id="services"[\s\S]*?(?=<section id="fleet")/)?.[0];
+  assert.ok(tripMenu);
+  const packages = [...tripMenu.matchAll(/<article class="package-card package-([a-z-]+)"/g)].map(([, name]) => name);
+  assert.deepEqual(packages.slice(0, 2), ["sports", "family"]);
+  assert.deepEqual(packages.slice(-3), ["golf", "cape", "island-ferry"]);
+});
+
 test("both forms and both winter cards offer Holiday Party and Ski Trip", () => {
   const winterSection = html.match(/<section id="winter"[\s\S]*?<\/section>/)?.[0];
   for (const [value, label] of [["holiday", "Holiday Party"], ["ski", "Ski Trip"]]) {
