@@ -1436,7 +1436,9 @@ if (quoteForm && mobileQuoteBar && "IntersectionObserver" in window) {
     mobileQuoteBar.classList.toggle("is-hidden", entry.isIntersecting);
   }).observe(quoteForm);
 }
-const INTAKE_ENDPOINT = "/api/quote-inquiry";
+const INTAKE_ENDPOINT =
+  "https://formsubmit.co/ajax/902c76a22ec98900ac487ed64bc69c35";
+const QUOTE_RECEIPT_ENDPOINT = "/api/quote-receipt";
 const ATTRIBUTION_STORAGE_KEY = "bpv_attribution_v1";
 const TRACKED_ATTRIBUTION_KEYS = [
   "utm_source",
@@ -1601,6 +1603,7 @@ function populateAttributionFields(form, attribution) {
 const initialAttribution = buildAttributionSnapshot();
 
 function buildIntakePayload(data) {
+  const name = data.get("name") || "New Lead";
   const eventType = data.get("eventType") || "";
   const eventTypeLabels = {
     ...WINTER_TRIP_LABELS,
@@ -1684,16 +1687,15 @@ function buildIntakePayload(data) {
     );
   }
 
-  stops.forEach(({ location, main, eventStart, stay, stayProvided }, index) => {
+  stops.forEach(({ location, main, eventStart, stay }, index) => {
     const label = `Stop ${index + 1}${main ? " (main venue)" : ""}`;
     payload[label] = [
       location,
       eventStart && `Main event starts ${formatTimeForEmail(eventStart)}`,
-      stayProvided && `${stay === 0 ? "0 min" : formatTripStay(stay)} at stop`,
+      stay > 0 && `${formatTripStay(stay)} at stop`,
     ].filter(Boolean).join(" | ");
   });
   addIfPresent(payload, "Final drop-off", readFinalDropoff(data, stops));
-  if (returnsToPickup(data)) payload["Same as pickup location"] = "Yes";
   addIfPresent(payload, "Drop-off time", formatTimeForEmail(data.get("destinationDropoffTime")));
 
   if (eventType === "shuttlehire") {
@@ -1752,7 +1754,14 @@ function buildIntakePayload(data) {
     data.get("gclid") || data.get("gbraid") || data.get("wbraid")
   );
 
-  return payload;
+  return {
+    ...payload,
+    _subject: `New Quote Request - ${name} - ${eventTypeLabel}`,
+    _template: "table",
+    _captcha: "false",
+    _cc: "bostonpartyvan@gmail.com",
+    _replyto: data.get("email") || "",
+  };
 }
 
 function buildQuoteReceiptData(data) {
@@ -1808,6 +1817,24 @@ function buildOwnerQuotePlan(data) {
     unlocatedStop: data.getAll("stopLocation").some((location, index) =>
       !String(location).trim() && Number(stays[index]) > 0),
   };
+}
+
+async function sendQuoteReceipt(receipt) {
+  if (window.location.protocol === "file:") return;
+
+  const response = await fetch(QUOTE_RECEIPT_ENDPOINT, {
+    method: "POST",
+    keepalive: true,
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(receipt),
+  });
+
+  if (!response.ok) {
+    throw new Error("Quote confirmation could not be sent.");
+  }
 }
 
 function buildLeadEventParams(data) {
@@ -2482,7 +2509,7 @@ if (quoteForm && quoteSuccess) {
         receipt.ownerPlan = buildOwnerQuotePlan(data);
       }
       const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 38000);
+      const timeout = window.setTimeout(() => controller.abort(), 20000);
       let response;
       let result;
       try {
@@ -2492,7 +2519,7 @@ if (quoteForm && quoteSuccess) {
             "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body: JSON.stringify({ intake: payload, receipt }),
+          body: JSON.stringify(payload),
           signal: controller.signal,
         });
         result = await response.json().catch((error) => {
@@ -2502,8 +2529,11 @@ if (quoteForm && quoteSuccess) {
       } finally {
         window.clearTimeout(timeout);
       }
-      if (!response.ok || result.success !== true) {
-        if (result.code === "intake_unavailable") {
+      const message = (result.message || "").toString();
+      const isSuccess = result.success === true || result.success === "true";
+
+      if (!response.ok || !isSuccess) {
+        if (message.toLowerCase().includes("activation")) {
           setQuoteMessage(
             "Our inquiry form is temporarily unavailable. Your details are still here. Please email bostonpartyvan@gmail.com with your trip details.",
             "error"
@@ -2511,11 +2541,12 @@ if (quoteForm && quoteSuccess) {
           trackGa4Event("quote_form_error", { form_name: "quote_form", error_type: "intake_unavailable" });
           return;
         }
-        if (result.code === "intake_timeout") {
-          throw new DOMException("Delivery could not be confirmed", "TimeoutError");
-        }
-        throw new Error("Submission failed");
+        throw new Error(result.message || "Submission failed");
       }
+
+      sendQuoteReceipt(receipt).catch((error) => {
+        console.error("Quote confirmation email failed", error);
+      });
 
       setQuoteMessage(
         `Thanks ${name || "there"}! Your inquiry has been received. Andrew will follow up${receipt.contactPreference ? ` by ${{ text: "text", call: "phone", email: "email" }[receipt.contactPreference] || "your preferred contact method"}` : " personally"} after reviewing your trip. Your reservation is not confirmed yet.`,
@@ -2534,7 +2565,7 @@ if (quoteForm && quoteSuccess) {
       syncQuoteTimingValidity();
       clearQuoteTripPrefill();
     } catch (error) {
-      const timedOut = error.name === "AbortError" || error.name === "TimeoutError";
+      const timedOut = error.name === "AbortError";
       setQuoteMessage(
         timedOut
           ? "We couldn't confirm delivery in time. Your details are still here. Please email bostonpartyvan@gmail.com before resending so we can check for your inquiry."
