@@ -1,6 +1,5 @@
 import { handleEventApi } from "./event-bookings.js";
 import { sendOwnerQuoteFollowup } from "./quote-followup.js";
-import { submitQuoteIntake } from "./quote-intake.js";
 
 const DEFAULT_FROM = "Boston Party Van <bookings@bostonpartyvan.com>";
 const ALLOWED_ORIGINS = new Set([
@@ -223,31 +222,20 @@ async function handleQuoteReceipt(request, env, ctx) {
     return Response.json({ success: false, message: "Missing receipt details." }, { status: 400 });
   }
 
-  queueOwnerQuoteFollowup(request, receipt, env, ctx);
-  const sent = await sendCustomerQuoteReceipt(receipt, env);
-  return sent ? Response.json({ success: true })
-    : Response.json({ success: false, message: "Confirmation email failed." }, { status: 502 });
-}
+  if (!env.RESEND_API_KEY) {
+    console.warn("Quote receipt skipped: RESEND_API_KEY is not configured.");
+    return Response.json({ success: true });
+  }
 
-function queueOwnerQuoteFollowup(request, receipt, env, ctx) {
-  const origin = request.headers.get("Origin");
-  if (origin && receipt.ownerPlan && env.RESEND_API_KEY && env.QUOTE_FOLLOWUP_ENABLED === "true") {
+  if (origin && receipt.ownerPlan && env.QUOTE_FOLLOWUP_ENABLED === "true") {
     ctx.waitUntil(sendOwnerQuoteFollowup(
       receipt, request.headers.get("CF-Connecting-IP"), env, env.RESEND_FROM_EMAIL || DEFAULT_FROM,
     ).catch((error) => console.error("Owner quote follow-up failed", error.message)));
-  }
-}
-
-async function sendCustomerQuoteReceipt(receipt, env) {
-  if (!env.RESEND_API_KEY) {
-    console.warn("Quote receipt skipped: RESEND_API_KEY is not configured.");
-    return true;
   }
 
   const receiptEmail = buildReceiptEmail(receipt);
   const resendResponse = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    signal: AbortSignal.timeout(6500),
     headers: {
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
       "Content-Type": "application/json",
@@ -263,20 +251,10 @@ async function sendCustomerQuoteReceipt(receipt, env) {
   });
 
   if (!resendResponse.ok) {
-    console.error("Quote receipt email failed", resendResponse.status);
+    console.error("Quote receipt email failed", await resendResponse.text());
+    return Response.json({ success: false, message: "Confirmation email failed." }, { status: 502 });
   }
-  return resendResponse.ok;
-}
 
-async function handleQuoteInquiry(request, env, ctx) {
-  const origin = request.headers.get("Origin");
-  if (!ALLOWED_ORIGINS.has(origin)) return Response.json({ success: false }, { status: 403 });
-  const receipt = await submitQuoteIntake(request, env, origin);
-  if (receipt instanceof Response) return receipt;
-
-  queueOwnerQuoteFollowup(request, receipt, env, ctx);
-  ctx.waitUntil(sendCustomerQuoteReceipt(receipt, env).catch((error) =>
-    console.error("Quote receipt email failed", error.name)));
   return Response.json({ success: true });
 }
 
@@ -294,10 +272,6 @@ export default {
     if (legacyDestination) {
       url.pathname = legacyDestination;
       return Response.redirect(url.toString(), 301);
-    }
-
-    if (url.pathname === "/api/quote-inquiry" && request.method === "POST") {
-      return handleQuoteInquiry(request, env, ctx);
     }
 
     if (url.pathname === "/api/quote-receipt" && request.method === "POST") {

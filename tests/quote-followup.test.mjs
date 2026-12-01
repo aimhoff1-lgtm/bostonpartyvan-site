@@ -16,10 +16,7 @@ const example = {
   },
 };
 
-async function exercise(t, {
-  change, routeStatus = 200, partialMatch = false, allowed = true, enabled = true, origin = site,
-  intake, intakeAllowed = true, formSubmit = () => Response.json({ success: "true" }),
-} = {}) {
+async function exercise(t, { change, routeStatus = 200, partialMatch = false, allowed = true, enabled = true, origin = site } = {}) {
   const receipt = structuredClone(example);
   change?.(receipt);
   const calls = [];
@@ -27,7 +24,6 @@ async function exercise(t, {
   t.mock.method(globalThis, "fetch", async (url, init) => {
     const body = JSON.parse(init.body);
     calls.push({ url, body, headers: init.headers });
-    if (url.startsWith("https://formsubmit.co/")) return formSubmit();
     if (url.startsWith("https://routes.googleapis.com/")) {
       return Response.json({
         routes: [{ distanceMeters: 96560, duration: "7200s" }],
@@ -40,17 +36,12 @@ async function exercise(t, {
     return Response.json({ id: "internal-delivery-test" });
   });
   const tasks = [];
-  const endpoint = intake ? "/api/quote-inquiry" : "/api/quote-receipt";
-  const response = await worker.fetch(new Request(`${site}${endpoint}`, {
+  const response = await worker.fetch(new Request(`${site}/api/quote-receipt`, {
     method: "POST", headers: { Origin: origin, "CF-Connecting-IP": "192.0.2.9" },
-    body: JSON.stringify(intake ? { intake, receipt } : receipt),
+    body: JSON.stringify(receipt),
   }), {
     RESEND_API_KEY: "resend-test-key", GOOGLE_MAPS_SERVER_KEY: "routes-test-key",
     QUOTE_FOLLOWUP_ENABLED: String(enabled),
-    QUOTE_INTAKE_RATE_LIMIT: { async limit({ key }) {
-      assert.equal(key, "192.0.2.9");
-      return { success: intakeAllowed };
-    } },
     QUOTE_FOLLOWUP_RATE_LIMIT: { async limit({ key }) {
       assert.equal(key, "192.0.2.9");
       return { success: allowed };
@@ -133,67 +124,5 @@ test("disabled or rate-limited owner emails do not interfere with the customer c
     const { calls, response } = await exercise(t, options);
     assert.ok(response.ok);
     assert.deepEqual(calls.map((call) => call.url), ["https://api.resend.com/emails"]);
-  }
-});
-
-const intake = {
-  Name: "Jordan Demo", Email: "guest@example.com", "Trip type": "Holiday Party",
-  "Event date": "Friday, December 18, 2026", "Pickup location": "57 P St", "Pickup time": "3:30 PM",
-  "Stop 1 (main venue)": "Holiday venue, Boston, MA | Main event starts 5:30 PM | 2 hr at stop",
-  "Stop 2": "Quick stop, Boston, MA | 0 min at stop", "Final drop-off": "57 P St",
-  "Same as pickup location": "Yes", "Guest count": "12", Duration: "4 hours",
-  "Route and service details": "One luggage bag", "Preferred contact method": "Email",
-};
-
-test("one accepted inquiry forwards the new fields and starts both price emails plus the unpriced receipt", async (t) => {
-  const { calls, response } = await exercise(t, {
-    intake: { ...intake, _cc: "untrusted@example.com", _autoresponse: "bad draft", "Suggested range": "$12" },
-    change(receipt) { receipt.email = "untrusted@example.com"; },
-  });
-  assert.deepEqual(await response.json(), { success: true });
-  const submissions = calls.filter((call) => call.url.startsWith("https://formsubmit.co/ajax/"));
-  assert.equal(submissions.length, 1);
-  assert.deepEqual(submissions[0].body, {
-    ...intake,
-    _subject: "New Quote Request - Jordan Demo - Holiday Party", _template: "table", _captcha: "false",
-    _cc: recipient, _replyto: intake.Email,
-  });
-  assert.equal(submissions[0].headers.Origin, site);
-  const receipt = calls.find((call) => call.url.endsWith("/emails"));
-  assert.deepEqual(receipt.body.to, [intake.Email]);
-  assert.doesNotMatch(receipt.body.text, /\$\d/);
-  const pricingEmails = calls.find((call) => call.url.endsWith("/emails/batch")).body;
-  assert.equal(pricingEmails.length, 2);
-  for (const email of pricingEmails) {
-    assert.deepEqual(email.to, [recipient]);
-    assert.equal(email.cc, undefined);
-    assert.equal(email.bcc, undefined);
-  }
-  assert.match(pricingEmails[0].text, /No pickup-distance surcharge/);
-});
-
-test("unconfirmed intake is not retried or falsely acknowledged", async (t) => {
-  for (const [formSubmit, status, code] of [
-    [() => { throw new DOMException("timeout", "TimeoutError"); }, 504, "intake_timeout"],
-    [() => Response.json({ success: false, message: "Activation required" }), 503, "intake_unavailable"],
-    [() => Response.json({ success: false }, { status: 502 }), 502, "intake_failed"],
-  ]) {
-    const { calls, response } = await exercise(t, { intake, formSubmit });
-    assert.equal(response.status, status);
-    assert.deepEqual(await response.json(), { success: false, code });
-    assert.equal(calls.length, 1);
-    assert.match(calls[0].url, /^https:\/\/formsubmit\.co\//);
-  }
-});
-
-test("disallowed, rate-limited and invalid requests cannot start email delivery", async (t) => {
-  for (const [options, status] of [
-    [{ intake, origin: "https://untrusted.example" }, 403],
-    [{ intake, intakeAllowed: false }, 429],
-    [{ intake: { ...intake, Email: "one@example.com,two@example.com" } }, 400],
-  ]) {
-    const { calls, response } = await exercise(t, options);
-    assert.equal(response.status, status);
-    assert.deepEqual(calls, []);
   }
 });
