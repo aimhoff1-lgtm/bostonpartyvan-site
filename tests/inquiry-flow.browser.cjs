@@ -254,6 +254,7 @@ async function main() {
         await stop.locator('[name="stopLocation"]').fill("td garden");
         assert.equal(await stop.locator('[name="stopLocation"]').getAttribute("list"), null);
         await stop.getByRole("button", { name: "Increase stop time by 15 minutes" }).tap();
+        await stop.getByRole("button", { name: "Decrease stop time by 15 minutes" }).tap();
         await form.getByRole("button", { name: "Add stop" }).click();
         await form.getByRole("button", { name: "Remove stop 3" }).click();
       }
@@ -347,10 +348,10 @@ async function main() {
         assert.equal(inquiry["Time at destination"], undefined);
         assert.equal(inquiry["Drop-off time"], "7:30 PM");
         assert.equal(inquiry["Final drop-off"], "445 Hanover St, Boston MA");
-        assert.equal(inquiry["Stop 2"], "td garden | 0 hr 15 min at stop");
+        assert.equal(inquiry["Stop 2"], "td garden | 0 min at stop");
         assert.deepEqual(receipt.ownerPlan.stops, [
           { location: "214 Charles St, Boston, MA", minutes: 75, main: true, eventStart: "17:15" },
-          { location: "td garden", minutes: 15, main: false, eventStart: "" },
+          { location: "td garden", minutes: 0, main: false, eventStart: "" },
         ]);
         assert.equal(receipt.ownerPlan.pickupTime, "15:45");
         assert.equal(receipt.ownerPlan.dropoffTime, "19:30");
@@ -360,6 +361,7 @@ async function main() {
         assert.equal(inquiry["Pickup location"], "Somerville");
         assert.equal(inquiry["Stop 1"], "Wachusett Mountain");
         assert.equal(inquiry["Final drop-off"], "Somerville");
+        assert.equal(inquiry["Same as pickup location"], "Yes");
         assert.equal(receipt.tripDirection, "roundTrip");
         assert.equal(receipt.ownerPlan.stops[0].minutes, null);
       } else {

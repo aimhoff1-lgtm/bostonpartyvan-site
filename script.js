@@ -1687,15 +1687,16 @@ function buildIntakePayload(data) {
     );
   }
 
-  stops.forEach(({ location, main, eventStart, stay }, index) => {
+  stops.forEach(({ location, main, eventStart, stay, stayProvided }, index) => {
     const label = `Stop ${index + 1}${main ? " (main venue)" : ""}`;
     payload[label] = [
       location,
       eventStart && `Main event starts ${formatTimeForEmail(eventStart)}`,
-      stay > 0 && `${formatTripStay(stay)} at stop`,
+      stayProvided && `${stay === 0 ? "0 min" : formatTripStay(stay)} at stop`,
     ].filter(Boolean).join(" | ");
   });
   addIfPresent(payload, "Final drop-off", readFinalDropoff(data, stops));
+  if (returnsToPickup(data)) payload["Same as pickup location"] = "Yes";
   addIfPresent(payload, "Drop-off time", formatTimeForEmail(data.get("destinationDropoffTime")));
 
   if (eventType === "shuttlehire") {
