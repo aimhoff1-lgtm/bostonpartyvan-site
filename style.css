@@ -2814,6 +2814,10 @@ main > .reviews-section {
     grid-template-columns: 1fr;
   }
 
+  .route-stack input[type="text"] {
+    font-size: 1rem;
+  }
+
   .section[id] {
     scroll-margin-top: 4.5rem;
   }

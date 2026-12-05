@@ -1,7 +1,8 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const { chromium } = require("playwright");
+const { chromium, webkit } = require("playwright");
+const safari = process.env.BPV_TEST_ENGINE === "webkit";
 
 const root = path.resolve(__dirname, "..");
 const origin = "https://bpv-maps.test";
@@ -123,7 +124,8 @@ async function checkManualQuote(page, intakes, mobile) {
       await stops.nth(1).locator('[name="stopEventStart"]').fill("18:30");
       assert.equal(await stops.first().getByRole("checkbox", { name: "Main venue" }).isChecked(), false);
       assert.equal(await stops.first().locator('[name="stopEventStart"]').isDisabled(), true);
-      await dragSecondStopFirst(page, stops, mobile);
+      if (safari) await stops.nth(1).locator("[data-reorder-stop]").press("ArrowUp");
+      else await dragSecondStopFirst(page, stops, mobile);
       assert.equal(await stops.first().getByRole("checkbox", { name: "Main venue" }).isChecked(), true);
       assert.equal(await stops.first().locator('[name="stopEventStart"]').inputValue(), "18:30");
       await stops.first().locator("[data-reorder-stop]").press("ArrowDown");
@@ -172,6 +174,7 @@ async function run(browser, viewport, enabled) {
       }
       if (url.hostname === "maps.googleapis.com" && url.pathname === "/maps/api/js") {
         mapsLoads++;
+        if (mobile && mapsLoads === 1) return route.abort();
         return route.fulfill({ contentType: "text/javascript", body: mapsSdk });
       }
       if (url.origin !== origin) return route.fulfill({ body: "" });
@@ -207,6 +210,12 @@ async function run(browser, viewport, enabled) {
     assert.equal(await pickup.getAttribute("list"), null);
     assert.equal(await page.getByRole("listbox", { name: "Location suggestions" }).isVisible(), false);
     assert.equal(mapsLoads, 0);
+    if (mobile) {
+      await pickup.fill("TD Ga");
+      await page.waitForFunction(() => !document.querySelector('#quoteForm [name="pickup"]').hasAttribute("aria-autocomplete"));
+      assert.equal(mapsLoads, 1);
+      assert.equal(await pickup.inputValue(), "TD Ga");
+    }
     await pickup.fill("TD G");
     await page.getByRole("option", { name: "TD result 4" }).waitFor();
     await pickup.fill("TD Garden");
@@ -214,6 +223,15 @@ async function run(browser, viewport, enabled) {
     await prediction.waitFor();
     assert.equal(await page.getByRole("listbox", { name: "Location suggestions" }).getByRole("option").count(), 1);
     if (mobile) {
+      assert.equal(await pickup.evaluate((el) => getComputedStyle(el).fontSize), "16px");
+      await prediction.evaluate((option) => {
+        const touch = { pointerType: "touch", pointerId: 89, isPrimary: true, bubbles: true, cancelable: true };
+        option.dispatchEvent(new PointerEvent("pointerdown", touch));
+        option.dispatchEvent(new PointerEvent("pointermove", { ...touch, clientY: 30 }));
+        option.dispatchEvent(new PointerEvent("pointerup", { ...touch, clientY: 30 }));
+      });
+      assert.equal(await pickup.inputValue(), "TD Garden");
+      assert.equal(await prediction.isVisible(), true);
       await prediction.tap();
     } else {
       await pickup.press("ArrowDown");
@@ -274,7 +292,7 @@ async function run(browser, viewport, enabled) {
     await page.getByText("Driving miles are unavailable. You can still enter mileage manually.").waitFor();
     await estimator.locator('[name="miles"]').fill("24");
     assert.equal(await estimator.evaluate((el) => el.checkValidity()), true);
-    assert.equal(mapsLoads, 1);
+    assert.equal(mapsLoads, mobile ? 2 : 1);
     assert.deepEqual(errors, []);
     console.log(`${viewport.width}px: suggestions, manual quote submission, optional stops, ordered mileage, and driving-time estimate passed`);
   } finally {
@@ -283,7 +301,7 @@ async function run(browser, viewport, enabled) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const browser = safari ? await webkit.launch() : await chromium.launch({ channel: "chrome", headless: true });
   try {
     await run(browser, { width: 1440, height: 900 }, false);
     await run(browser, { width: 1440, height: 900 }, true);

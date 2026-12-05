@@ -26,6 +26,7 @@
     let mapsPromise;
     let authFailed = false;
     async function library(name) {
+      if (authFailed) throw new Error("Maps is unavailable");
       mapsPromise ||= new Promise((resolve, reject) => {
         const url = new URL("https://maps.googleapis.com/maps/api/js");
         url.search = new URLSearchParams({
@@ -45,8 +46,14 @@
         const script = document.createElement("script");
         script.src = url.href;
         script.async = true;
-        script.onerror = () => reject(new Error("Maps could not load"));
+        script.onerror = () => {
+          script.remove();
+          reject(new Error("Maps could not load"));
+        };
         document.head.append(script);
+      }).catch((error) => {
+        mapsPromise = undefined;
+        throw error;
       });
       const maps = await within(mapsPromise, 6500);
       if (authFailed) throw new Error("Maps is unavailable");
@@ -83,12 +90,14 @@
     let highlighted = -1;
     let sequence = 0;
     let timer;
+    let tap;
 
     function close() {
       clearTimeout(timer);
       sequence++;
       choices = [];
       highlighted = -1;
+      tap = null;
       list.replaceChildren();
       popup.hidden = true;
       input?.setAttribute("aria-expanded", "false");
@@ -228,8 +237,30 @@
     });
     if (document.activeElement?.matches(selector)) queueLookup(document.activeElement);
 
-    // Keep focus on the field until the customer's tap selects a suggestion.
-    list.addEventListener("pointerdown", (event) => event.preventDefault());
+    // Safari may not synthesize a click after a touch whose pointerdown was canceled.
+    list.addEventListener("pointerdown", (event) => {
+      const option = event.target.closest("[data-option]");
+      if (!option || !event.isPrimary || event.button !== 0) return;
+      event.preventDefault();
+      if (event.pointerType === "touch") {
+        tap = { id: event.pointerId, x: event.clientX, y: event.clientY, option };
+      }
+    });
+    function isTap(event) {
+      return tap?.id === event.pointerId && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 10;
+    }
+    list.addEventListener("pointermove", (event) => {
+      if (tap?.id === event.pointerId && !isTap(event)) tap = null;
+    });
+    list.addEventListener("pointercancel", (event) => {
+      if (tap?.id === event.pointerId) tap = null;
+    });
+    list.addEventListener("pointerup", (event) => {
+      if (tap?.id !== event.pointerId) return;
+      const option = isTap(event) && tap.option;
+      tap = null;
+      if (option && event.target.closest("[data-option]") === option) select(Number(option.dataset.option));
+    });
     list.addEventListener("click", (event) => {
       const option = event.target.closest("[data-option]");
       if (option) select(Number(option.dataset.option));
