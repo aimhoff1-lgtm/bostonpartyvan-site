@@ -41,6 +41,16 @@ test("the gallery retains the first four van photos without visible captions", a
   assert.doesNotMatch(photos, /Coming soon|coming soon/);
 });
 
+test("the van section describes the cargo space once and keeps the photo gallery", () => {
+  const fleet = html.match(/<section id="fleet"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(fleet);
+  assert.match(html, /href="#fleet">See the Van<\/a>/);
+  assert.equal((fleet.match(/Separate rear cargo/g) || []).length, 1);
+  assert.doesNotMatch(fleet, /Room for the whole plan/);
+  assert.match(fleet, /data-photo-gallery="van"/);
+  assert.match(fleet, /href="photos\.html">View all van photos/);
+});
+
 test("winter cards lead the trip menu without the homepage holiday calendar", () => {
   assert.match(html, /<section id="services"[^>]*>\s*[\s\S]*?<div class="trip-menu-wrap"[^>]*>\s*<section id="winter"[\s\S]*?<\/section>\s*<div class="package-grid">/);
   const section = html.match(/<section id="winter"[\s\S]*?<\/section>/)?.[0];
