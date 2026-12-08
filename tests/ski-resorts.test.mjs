@@ -1,0 +1,100 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import resorts from "../scripts/ski-resorts.cjs";
+import dining from "../scripts/ski-resort-dining.cjs";
+import mileageData from "../scripts/ski-resort-mileage.cjs";
+
+const { miles: mileage, shortDriveMinutes } = mileageData;
+
+const site = "https://www.bostonpartyvan.com";
+const read = (file) => readFile(new URL(`../${file}`, import.meta.url), "utf8");
+const graph = (page) => JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])["@graph"];
+
+test("resort directory links, schema, and sitemap agree in alphabetical order", async () => {
+  const directory = await read("guides/ski-resorts/index.html");
+  const sitemap = await read("sitemap.xml");
+  const crawlerRules = await read("robots.txt");
+  const names = resorts.map((resort) => resort.name);
+  const slugs = resorts.map((resort) => resort.slug);
+  const urls = slugs.map((slug) => `${site}/guides/ski-resorts/${slug}/`);
+  assert.deepEqual(names, names.toSorted((a, b) => a.localeCompare(b, "en")));
+  assert.equal(slugs.length, new Set(slugs).size);
+  assert.deepEqual([...directory.matchAll(/<h3><a href="\.\/([^"]+)\/index\.html">/g)].map((m) => m[1]), slugs);
+  assert.deepEqual(graph(directory).find((node) => node["@type"] === "ItemList").itemListElement.map((item) => item.url), urls);
+  assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+\/ski-resorts\/[^<]*)<\/loc>/g)].map((m) => m[1]), [
+    `${site}/guides/ski-resorts/`, ...urls
+  ]);
+  assert.match(crawlerRules, /User-agent: OAI-SearchBot\nAllow: \//);
+});
+
+test("all directory entries have a sortable road distance and a licensed resort position", async () => {
+  const directory = await read("guides/ski-resorts/index.html");
+  const locations = JSON.parse(await read("guides/ski-resorts/resort-locations.json"));
+  assert.match(locations._license, /ODbL 1\.0/);
+  assert.match(directory, /Approximate driving miles from Boston Common/);
+  assert.match(directory, /id="ski-map-outline"/);
+  assert.match(directory, /value="alphabetical" checked/);
+  assert.match(directory, /value="distance"/);
+  assert.match(directory, /All 32 mountains below are available as private ski day trips/);
+  assert.equal((directory.match(/data-short-drive>/g) || []).length, Object.keys(shortDriveMinutes).length);
+  assert.ok(Object.values(shortDriveMinutes).every((minutes) => minutes > 0 && minutes < 120));
+  assert.equal(shortDriveMinutes["whaleback-mountain"], undefined);
+  const entries = [...directory.matchAll(/<li data-miles="(\d+)" data-latitude="([\d.]+)" data-longitude="(-[\d.]+)">/g)];
+  assert.equal(entries.length, resorts.length);
+  assert.equal(Object.keys(mileage).length, resorts.length);
+  assert.equal(Object.keys(locations).filter((key) => !key.startsWith("_")).length, resorts.length);
+  for (const [index, resort] of resorts.entries()) {
+    const [, miles, latitude, longitude] = entries[index].map(Number);
+    assert.equal(miles, mileage[resort.slug]);
+    assert.deepEqual([latitude, longitude], locations[resort.slug]);
+    assert.ok(miles >= 10 && miles < 180);
+    assert.ok(latitude > 41 && latitude < 45 && longitude > -74 && longitude < -70);
+  }
+});
+
+test("each resort leads with a distinct experience before booking information", async () => {
+  const experiences = new Set();
+  const finishes = new Set();
+  for (const resort of resorts) {
+    const page = await read(`guides/ski-resorts/${resort.slug}/index.html`);
+    const destination = resort.short || resort.name;
+    assert.ok(page.includes(`<h1>Boston to ${destination.replaceAll("&", "&amp;")} Ski Transportation</h1>`), resort.slug);
+    const experience = page.match(/<p class="resort-experience">(.*?)<\/p>/)?.[1];
+    const finish = page.match(/<p class="resort-finish">(.*?)<\/p>/)?.[1];
+    assert.ok(experience && !experiences.has(experience), resort.slug);
+    assert.ok(finish && !finishes.has(finish), resort.slug);
+    assert.ok(page.indexOf(experience) < page.indexOf(finish), resort.slug);
+    assert.ok(page.indexOf(finish) < page.indexOf('id="resort-details"'), resort.slug);
+    assert.ok(new URL(resort.source).protocol === "https:" && page.includes(`href="${resort.source}"`), resort.slug);
+    experiences.add(experience);
+    finishes.add(finish);
+    assert.ok(page.includes(`href="${resort.booking}"`), resort.slug);
+    assert.match(page, /href="\.\.\/\.\.\/\.\.\/index\.html\?trip=ski&amp;service=day-trip&amp;mountain=[^"]+#quote"/);
+    assert.match(page, /href="\.\.\/\.\.\/\.\.\/index\.html\?estimate=ski&amp;service=day-trip&amp;mountain=[^"]+#pricing"/);
+    assert.match(page, /href="\.\.\/\.\.\/\.\.\/index\.html\?trip=ski&amp;service=overnight&amp;mountain=[^"]+#quote"/);
+    assert.equal(page.includes("Under 2 hr from Boston"), Boolean(shortDriveMinutes[resort.slug]), resort.slug);
+    const service = graph(page).find((node) => node["@type"] === "Service");
+    assert.equal(service.provider["@id"], `${site}/#business`);
+    assert.ok(service.serviceType.includes("Private ski day-trip transportation"));
+    assert.ok(service.serviceType.includes("Custom overnight ski van service"));
+    assert.ok(page.includes(`rel="canonical" href="${service.url}"`), resort.slug);
+  }
+});
+
+test("every resort page links two or three distinct après-ski picks with locations", async () => {
+  assert.deepEqual(Object.keys(dining).sort(), resorts.map((resort) => resort.slug).sort());
+  for (const resort of resorts) {
+    const picks = dining[resort.slug];
+    assert.ok(picks.length >= 2 && picks.length <= 3, resort.slug);
+    assert.equal(new Set(picks.map((spot) => spot.url)).size, picks.length, resort.slug);
+    const page = await read(`guides/ski-resorts/${resort.slug}/index.html`);
+    const section = page.match(/<ul class="apres-spots" aria-labelledby="apres-ski">([\s\S]*?)<\/ul>/)?.[1];
+    assert.ok(section, resort.slug);
+    assert.equal((section.match(/<p class="resort-location">/g) || []).length, picks.length, resort.slug);
+    const links = [...section.matchAll(/<h4><a href="([^"]+)">/g)].map(([, url]) => url);
+    assert.deepEqual(links, picks.map((spot) => spot.url.replaceAll("&", "&amp;")), resort.slug);
+    for (const spot of picks) assert.equal(new URL(spot.url).protocol, "https:", spot.name);
+    assert.ok(page.indexOf('id="apres-ski"') < page.indexOf('id="resort-details"'), resort.slug);
+  }
+});

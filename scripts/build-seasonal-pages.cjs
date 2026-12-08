@@ -40,36 +40,37 @@ const pages = [
   {
     slug: "boston-ski-trip-transportation",
     trip: "ski",
-    title: "Boston Ski & Snowboard Trip Transportation",
-    heading: "Ski & snowboard trips from Boston",
+    title: "Ski Day Trips & Overnight Transportation from Boston",
+    heading: "Ski day trips from Boston",
     short: "Ski & snowboard trips",
-    description: "Private Boston ski trips for up to 14. Ride to Wachusett, Gunstock, Loon, or Waterville Valley with room for skis and optional apr\u00e8s-ski stops.",
-    intro: "Bring the group and the gear. Private Boston-to-mountain transportation with 14 passenger seats, a dedicated driver, and plenty of space for skis and winter bags.",
+    description: "Private ski day trips and weekend getaways from Boston for up to 14. Bring your ski gear, stay for apr\u00e8s-ski and browse Northeast ski destinations.",
+    intro: "Get the whole crew to the mountain without a caravan. Bring the skis and boards, stay for the last run or dinner, and ride home together in a private Sprinter for up to 14.",
     sections: [
-      { title: "A private ski-day ride from Boston", paragraphs: [
-        "Start your ski or snowboard day together in our high-roof Mercedes-Benz Sprinter. Instead of coordinating several cars, your group has one pickup plan, a dedicated driver, and a scheduled return. We build the transportation around your mountain, lesson time, and preferred day on the slopes.",
-        "Ski trips work for friends, families, small company outings, and groups with a mix of skiers and snowboarders. Request a Greater Boston pickup and tell us whether you want a day trip, a mountain drop-off, or a multi-day itinerary. Exact route feasibility and availability are confirmed before booking."
+      { title: "A few turns after work or a whole weekend away", paragraphs: [
+        "Some trips start after lunch and end under the lights at Wachusett or Pats Peak. Others are worth an early start: ski above Lake Sunapee, spend a full day at Loon, or stay over in Waterville Valley and get back out the next morning. The van gives your group one ride from Greater Boston and room to make the day your own."
+      ], links: [
+        ["Wachusett", "../ski-resorts/wachusett-mountain/index.html"],
+        ["Mount Sunapee", "../ski-resorts/mount-sunapee/index.html"],
+        ["Waterville Valley", "../ski-resorts/waterville-valley/index.html"]
       ] },
       { title: "Room for skis, snowboards, and winter gear", paragraphs: [
         "There is plenty of room for skis, snowboards, boots, helmets, and winter bags. The van has 14 passenger seats plus a separate driver seat, with space to plan the load around your group.",
         "Include your passenger count, number of skis or boards, and any overnight luggage in your inquiry. That lets us confirm the full seating and equipment arrangement before the trip, especially when everyone is bringing both sports equipment and weekend bags."
       ] },
-      { id: "mountains", title: "Where to ski from Boston", paragraphs: [
-        "Start with one of these mountains, or request a different resort in Massachusetts, New Hampshire, or Vermont. Tell us when you want to arrive; we'll plan your pickup and return around the route, weather, and your group's schedule."
-      ], items: [
-        "Wachusett Mountain, Princeton, MA: a Massachusetts day trip with a stop at the Coppertop Lounge or dinner at the base lodge.",
-        "Gunstock Mountain Resort, Gilford, NH: a Lakes Region ski day with time to unwind at the Powder Keg Pub in the Historic Lodge.",
-        "Loon Mountain, Lincoln, NH: a White Mountains ski day with apr\u00e8s at the Paul Bunyan Room or dinner in Lincoln before the ride home.",
-        "Waterville Valley Resort, Waterville Valley, NH: a day on the slopes or a weekend away, with apr\u00e8s at the Freestyle Lounge or dinner in the village."
+      { id: "mountains", title: "Hit the slopes. Leave the car keys at home.", paragraphs: [
+        "Get up to 14 friends, family members, or coworkers to the mountain in one comfortable private Sprinter. Skis, boards, boots, and overnight bags go in the separate rear cargo area so the cabin stays clear. Stay for apr\u00e8s-ski or a group dinner, then let us handle the ride home.",
+        "Every mountain in our resort directory can be requested as a ski day trip from Boston. Look for the under-two-hour label if you want a shorter ride. Longer routes are also day-trip options; an early pickup leaves more time on the hill."
       ], links: [
-        ["Wachusett dining", "https://www.wachusett.com/the-mountain/resort-services/food-beverage/"],
-        ["Gunstock dining", "https://www.gunstock.com/winter/dining/"],
-        ["Loon dining", "https://www.loonmtn.com/dining"],
-        ["Waterville Valley dining", "https://www.waterville.com/mountain-dining"]
+        ["Browse ski mountains from Boston", "../ski-resorts/index.html"]
       ] },
       { title: "Stay for apr\u00e8s-ski", paragraphs: [
-        "The day doesn't have to end at last chair. Plan time for a lodge hangout, a casual bite, or a group dinner on the way home. Pick your meetup and return time, and your driver will take it from there.",
-        "Your quote covers transportation, including the stops you request. Lift tickets, rentals, lessons, food, and reservations are separate. Check the resort's operating schedule and dining hours for your date."
+        "A round at Gunstock's Powder Keg, the Paul Bunyan Room at Loon, or dinner in North Conway after Cranmore can be half the reason to go. Your group gets time to warm up, eat together and talk about the day before anyone has to think about the ride home.",
+        "Lift tickets, rentals, lessons and meals are separate. Your transportation quote can include the time and any stops you want after the slopes."
+      ] },
+      { title: "Overnight ski trips and weekend van service", paragraphs: [
+        "Stay near the slopes and ski again in the morning. Ask about transfers to and from your lodging, scheduled mountain shuttles, or a van and driver for specific hours. We quote overnight service separately around your dates and itinerary."
+      ], links: [
+        ["Ask about overnight ski service", "../../index.html?trip=ski&service=overnight#quote"]
       ] },
       { title: "From early pickup to the return ride", items: [
         "One agreed pickup hub or a planned local pickup loop", "Time to load skis, boards, boots, and bags before departure", "A resort drop-off coordinated around your tickets or lesson time", "A planned return meeting point and departure time"
@@ -157,7 +158,7 @@ async function main() {
       <h2>${escape(section.title)}</h2>
       ${(section.paragraphs || []).map((p) => `<p>${escape(p)}</p>`).join("\n")}
       ${section.items ? `<ul>${section.items.map((item) => `<li>${escape(item)}</li>`).join("\n")}</ul>` : ""}
-      ${section.links ? `<p>${section.links.map(([label, href]) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>`).join(" | ")}</p>` : ""}
+      ${section.links ? `<p>${section.links.map(([label, href]) => `<a href="${escape(href)}"${href.startsWith("https://") ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escape(label)}</a>`).join(" | ")}</p>` : ""}
     </section>`).join("\n");
     const related = pages.filter((p) => p.slug !== page.slug).map((p) => `<li><a href="../${p.slug}/">${escape(p.title)}</a></li>`).join("\n");
     const html = `<!doctype html>

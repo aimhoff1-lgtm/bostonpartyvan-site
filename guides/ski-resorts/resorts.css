@@ -1,0 +1,307 @@
+.ski-resorts .ski-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  align-items: baseline;
+  font-size: 0.875rem;
+}
+
+.ski-resorts .section h1,
+.ski-resorts .section h2,
+.ski-resorts .section h3 {
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+}
+
+.ski-resorts .resort-list {
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.ski-resorts .resort-list li,
+.ski-resorts .apres-spots li {
+  border-top: 1px solid var(--line);
+  padding: 1rem 0;
+}
+
+.ski-resorts .resort-list h3 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.ski-resorts .resort-list p {
+  margin: 0.35rem 0;
+}
+
+.ski-resorts .resort-location {
+  font-size: 0.875rem;
+}
+
+.ski-resorts .ski-short-drive {
+  color: #a7e8d1;
+}
+
+.ski-resorts .resort-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+}
+
+.ski-resorts .resort-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ski-resorts .resort-sort {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.ski-resorts .resort-sort-options {
+  display: inline-grid;
+  grid-template-columns: minmax(3.5rem, auto) minmax(0, auto);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  max-width: 100%;
+}
+
+.ski-resorts .resort-sort label {
+  position: relative;
+  color: var(--text-soft);
+  margin: 0;
+  cursor: pointer;
+}
+
+.ski-resorts .resort-sort input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ski-resorts .resort-sort label span {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: 5px;
+  text-align: center;
+}
+
+.ski-resorts .resort-sort input:checked + span {
+  color: #0b211f;
+  background: #9aebd0;
+  font-weight: 700;
+}
+
+.ski-resorts .resort-sort input:focus-visible + span {
+  outline: 2px solid #51bcfc;
+  outline-offset: 2px;
+}
+
+.ski-resorts .ski-map-reset {
+  min-height: 44px;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.875rem;
+}
+
+#ski-resort-map {
+  height: clamp(25rem, 56vh, 34rem);
+  width: 100%;
+  background: #bbd9e6;
+  color: #1b363a;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  isolation: isolate;
+  z-index: 0;
+}
+
+.ski-resorts .section:not(.hero) .ski-map-credit {
+  font-size: 0.76rem;
+  max-width: none;
+}
+
+#ski-resort-map .leaflet-bar a {
+  color: #173438;
+  font-size: 1.25rem;
+  width: 34px;
+  height: 34px;
+  line-height: 34px;
+}
+
+.ski-map-state {
+  display: grid;
+  place-items: center;
+  color: #446160;
+  font: 700 12px/1 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.ski-map-origin {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #172c32;
+  white-space: nowrap;
+  font: 700 12px/1 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.ski-map-origin span {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #202e38;
+}
+
+.ski-map-origin strong {
+  text-shadow: 0 1px 2px #fff, 1px 0 2px #fff;
+}
+
+.ski-map-pin,
+.ski-map-cluster {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  outline-offset: 2px;
+}
+
+.ski-map-pin > span,
+.ski-map-cluster > span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px #102d4560;
+}
+
+.ski-map-pin > span {
+  width: 18px;
+  height: 18px;
+  background: #135f87;
+}
+
+.ski-map-cluster > span {
+  width: 30px;
+  height: 30px;
+  background: #166457;
+  font: 700 13px/1 system-ui, sans-serif;
+}
+
+#ski-resort-map .leaflet-popup-content h3 {
+  color: #142932;
+  font-size: 1rem;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  margin: 0 0 0.3rem;
+}
+
+#ski-resort-map .leaflet-popup-content p {
+  color: #3b5159;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin: 0 0 0.8rem;
+}
+
+#ski-resort-map a.ski-map-guide-link {
+  display: block;
+  padding: 0.6rem;
+  border-radius: 5px;
+  background: #165d51;
+  color: #fff;
+  text-decoration: none;
+  text-align: center;
+  font-weight: 700;
+}
+
+#ski-resort-map a.ski-map-directions {
+  display: block;
+  margin-top: 0.45rem;
+  color: #145b7b;
+  font-weight: 600;
+}
+
+#ski-resort-map a.leaflet-popup-close-button {
+  color: #22363c;
+}
+
+.ski-resorts #apres-ski {
+  font-size: 1.125rem;
+  margin: 1.5rem 0 0.6rem;
+}
+
+.ski-resorts .section:not(.hero) .apres-spots {
+  width: min(100%, 54rem);
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.5rem;
+  list-style: none;
+  padding: 0;
+}
+
+.ski-resorts .apres-spots h4 {
+  font-size: 1rem;
+  line-height: 1.35;
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.ski-resorts .section:not(.hero) .apres-spots p {
+  margin: 0.35rem 0 0;
+}
+
+.ski-resorts .resort-photo {
+  margin: 1rem 0 0;
+  width: min(100%, 27rem);
+}
+
+.ski-resorts .resort-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--bg);
+  border-radius: 6px;
+}
+
+.ski-resorts .resort-photo figcaption {
+  color: var(--text-soft);
+  margin-top: 0.45rem;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 920px) {
+  .ski-resorts .section:not(.hero) .apres-spots:has(> li:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .ski-resorts .resort-list,
+  .ski-resorts .section:not(.hero) .apres-spots { grid-template-columns: 1fr; }
+  #ski-resort-map { height: 23rem; }
+}

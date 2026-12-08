@@ -1,0 +1,357 @@
+// Experience copy is separate from the practical arrival and booking information.
+const resorts = [
+  {
+    slug: "berkshire-east", name: "Berkshire East Mountain Resort", short: "Berkshire East", town: "Charlemont, MA", edge: true,
+    highlight: "Wooded Berkshire runs and a table at the Crazy Horse",
+    experience: "Berkshire East rises above the Deerfield River in Charlemont. The Bobcat carpet gives new skiers their own corner of the mountain, while the rest of the crew can spend the day on groomers or duck into the glades when conditions are right.",
+    finish: "Last chair at the Crazy Horse",
+    plan: "The Crazy Horse Bar & Grill is a sit-down finish right at the base. It makes this feel like a full Berkshire day out, not just a long drive to squeeze in a couple of runs.",
+    source: "https://berkshireeast.com/winter/mountain-conditions",
+    visit: "The ski base is at 66 Thunder Mountain Road in Charlemont.",
+    resort: "https://berkshireeast.com/the-resort", booking: "https://www.berkshireeast.com/plan/groups", channel: "Resort group inquiry",
+    groups: "The resort has a general group inquiry and a separate school and recreation program. Ask about one-day winter visits rather than assuming the program rate applies."
+  },
+  {
+    slug: "blue-hills", name: "Blue Hills Ski Area", short: "Blue Hills Ski Area", town: "Canton, MA",
+    highlight: "First turns on Fenway without leaving Greater Boston",
+    experience: "Blue Hills is the ski trip for the friend who has never clicked into a binding. Fenway starts small, Upper Big Blue gives confident skiers a different pace, and the tubing conveyor gives the rest of the group a way to get on the snow.",
+    finish: "A snow day that leaves the evening free",
+    plan: "A couple of hours on Great Blue Hill and lunch in Canton can be the whole outing. It works for families with little kids or coworkers who want a winter day outside without giving up the entire weekend.",
+    source: "https://bluehillsboston.com/conditions/",
+    visit: "The downhill ski base is on Washington Street in Canton, separate from other reservation trailheads.",
+    resort: "https://bluehillsboston.com/", booking: "https://bluehillsboston.com/updates/check-out-tubing/", channel: "Group skiing, lessons and tubing contact",
+    groups: "Blue Hills directs group skiing, snowboarding, lessons and tubing inquiries to its team. Ask which dates and headcounts it can accommodate."
+  },
+  {
+    slug: "bousquet-mountain", name: "Bousquet Mountain", town: "Pittsfield, MA", edge: true,
+    highlight: "Ski under the lights at a Berkshire original",
+    experience: "Bousquet has been part of Pittsfield since 1932. It put floodlights on the hill in the 1930s with help from General Electric, and a few runs under the lights still feel right here. The tubing hill gives people who don't ski something of their own to look forward to.",
+    finish: "Drifters at the base",
+    plan: "The tubing group and the ski group don't need to spend all day together to have a trip together. They can trade stories over food at Drifters, or make an evening of it in Pittsfield before the ride home.",
+    source: "https://bousquetmountain.com/about-us/",
+    visit: "The mountain entrance is at 101 Dan Fox Drive. Bousquet recommends arriving about an hour before a lesson if you need rentals.",
+    resort: "https://bousquetmountain.com/plan-your-trip/", booking: "https://bousquetmountain.com/wp-content/uploads/2026/09/Tubing-group-pricing-26-27.pdf", channel: "Winter group tubing details",
+    groups: "The resort publishes a winter group tubing program. For a ski day, confirm lift tickets and any first-timer package separately; tubing group terms do not apply to alpine lift tickets."
+  },
+  {
+    slug: "bretton-woods", name: "Bretton Woods", town: "Bretton Woods, NH", edge: true,
+    highlight: "A gondola ride into the Presidential Range skyline",
+    experience: "On a clear day, the Skyway Gondola opens up a view of the Presidential Range from Mount Rosebrook. Bretton Woods is an easy sell for a mixed group: cruisers and glades for the downhill crowd, with Nordic skiing and snowshoeing as alternatives for friends who'd rather stay closer to the valley.",
+    finish: "A mountain lunch or a night at the grand hotel",
+    plan: "Switchback Grille at Rosebrook Lodge is as much about the view as the lunch. For a weekend, the Mount Washington hotel across the valley makes a separate stop feel like part of the getaway, not a commute between runs.",
+    source: "https://www.brettonwoods.com/experiences/winter/",
+    visit: "The alpine base is at 99 Ski Area Road, separate from the Mount Washington Hotel and Nordic facilities.",
+    resort: "https://www.brettonwoods.com/plan-visit/maps/", booking: "https://www.brettonwoods.com/experiences/alpine-ski/ski-groups/", channel: "Alpine ski group request",
+    groups: "Use the alpine ski group form for group lift-ticket and event questions. Check eligibility and availability before collecting money or committing to a date."
+  },
+  {
+    slug: "cannon-mountain", name: "Cannon Mountain", town: "Franconia, NH", edge: true,
+    highlight: "A big-mountain ski day in Franconia Notch",
+    experience: "The mountains close in around the highway as you reach Franconia Notch. Cannon is the choice for the crew that wants steep New England skiing and names like Taft Slalom on the trail map. Tuckerbrook gives families a less demanding side of the same mountain.",
+    finish: "From the Notch to dinner in Lincoln",
+    plan: "This is a first-chair kind of trip for the friends who want a full day on the snow. Dinner in Lincoln on the way south gives everyone time to thaw out and talk about the run they kept going back for.",
+    source: "https://www.cannonmt.com/history",
+    visit: "The main Peabody ski base is at I-93 Exit 34C. The separate Tramway base is at Exit 34B.",
+    resort: "https://www.cannonmt.com/directions", booking: "https://www.cannonmt.com/contact-us", channel: "Cannon Guest Services",
+    groups: "Ask Guest Services about winter alpine groups or use regular dated tickets. Tramway group arrangements are separate from ski lift tickets."
+  },
+  {
+    slug: "cranmore", name: "Cranmore Mountain Resort", short: "Cranmore Mountain", town: "North Conway, NH", edge: true,
+    highlight: "A mountain with ski history and a village for dinner",
+    experience: "Cranmore is where Austrian ski pioneer Hannes Schneider helped shape how New England learned to ski. The old Skimobile ran up a wooden trestle; today its name lives on in the Skimobile Express. Skiers have a mountain to explore, while friends who'd rather tube can spend their afternoon near Artist Falls Lodge.",
+    finish: "From the snow to North Conway village",
+    plan: "North Conway is built into the appeal. A ski day becomes a small getaway when there's time to walk around the village and sit down for dinner before the group heads back to Boston.",
+    source: "https://bigpicture.cranmore.com/pages/timeline",
+    visit: "The ski base is off Skimobile Road. The tubing area sits between the main base lodge and Artist Falls Lodge.",
+    resort: "https://cranmore.com/preparing-for-your-trip", booking: "https://cranmore.com/group-rates", channel: "Group rates and sales contact",
+    groups: "Cranmore advertises group rates for 20 or more. A group traveling in one BPV van should ask about regular tickets, tubing slots or other options for smaller parties."
+  },
+  {
+    slug: "crotched-mountain", name: "Crotched Mountain", town: "Bennington, NH",
+    highlight: "Ride the Rocket and ski after dark",
+    experience: "The high-speed Rocket quad is the centerpiece at Crotched. When the lights come on, this southern New Hampshire hill feels like a different mountain. It's a good reason to get the group out after work instead of waiting for a free Saturday.",
+    finish: "Onset Pub between laps",
+    plan: "A stop at the Onset Pub breaks up an evening on the hill. For a crew that'd rather spend its time skiing than driving around looking for dinner, having a spot at the base is half the appeal.",
+    source: "https://www.crotchedmtn.com/the-mountain/about-the-mountain/mountain-info.aspx",
+    visit: "The main base is on Francestown Road. Night-skiing dates and pub hours vary.",
+    resort: "https://www.crotchedmtn.com/", booking: "https://www.crotchedmtn.com/explore-the-resort/about-the-resort/groups.aspx", channel: "Crotched Mountain group contact",
+    groups: "The resort's group page carries an older notice about a program pause. Ask the listed team whether one-day group bookings have reopened; don't count on a group rate."
+  },
+  {
+    slug: "dartmouth-skiway", name: "Dartmouth Skiway", town: "Lyme Center, NH", edge: true,
+    highlight: "Two sides of a ski hill and one timber lodge",
+    experience: "Dartmouth Skiway has the feel of a local hill, with two distinct sides at Winslow and Holt's Ledge. It's an Upper Valley ski day built around runs with friends rather than a resort village. The McLane Family Lodge brings everyone back together around its great stone fireplace.",
+    finish: "A ski day with dinner in a college town",
+    plan: "Hanover is a natural second act on a longer trip: a walk through town, dinner, and the ride back with everyone in the same van. It also makes a good base for an Upper Valley weekend.",
+    source: "https://www.uphillnewengland.org/partner-mountains/dartmouth-skiway",
+    visit: "The ski area and McLane Family Lodge are in Lyme Center, separate from Dartmouth's Hanover campus.",
+    resort: "https://dartmouthskiway.com/", booking: "https://dartmouth.resortstore.net/en/catalogue/", channel: "Dartmouth Skiway ticket and group catalog",
+    groups: "The Skiway's store lists its ticket products. Confirm group eligibility and the purchase process with the Skiway; lessons and lodge event rentals are separate arrangements."
+  },
+  {
+    slug: "granite-gorge", name: "Granite Gorge Mountain Park", short: "Granite Gorge", town: "Roxbury, NH",
+    highlight: "Tube, ski or ride, then meet at the Roxbury",
+    experience: "A Granite Gorge trip works even if only half the crew skis. The tubing hill is its own outing, with no lessons or rental boots to deal with. Skiers and snowboarders can head for the hill while everyone else still gets a proper afternoon in the snow.",
+    finish: "One table for both groups",
+    plan: "The Roxbury Bar & Grill is a casual base-area hangout and a good place to find the friends who've had enough of the cold. Keene is close if you'd rather end the day with dinner downtown.",
+    source: "https://granitegorge.com/the-roxbury-bar-grill/",
+    visit: "The park and the Roxbury are off Route 9. Tubing has its own sessions and tickets.",
+    resort: "https://granitegorge.com/winter-pricing-guide/", booking: "https://granitegorge.com/group-sales/", channel: "Granite Gorge Group Sales",
+    groups: "The winter pricing guide advertises group tubing for 10 or more. Ask Group Sales separately about ski and snowboard arrangements and current availability."
+  },
+  {
+    slug: "gunstock", name: "Gunstock Mountain Resort", short: "Gunstock", town: "Gilford, NH",
+    highlight: "Lake Winnipesaukee from the summit, Powder Keg at the base",
+    experience: "Gunstock's summit looks out over Lake Winnipesaukee. On a clear winter day that's a view worth stopping for before the next run. This is a mountain where a skier, a first-timer and someone who'd rather go tubing can all make a day of the same trip.",
+    finish: "An apr\u00e8s-ski stop in the Historic Lodge",
+    plan: "The Powder Keg sits at one end of the Historic Lodge's great hall, opposite the fireplace. An unhurried lunch there when it's serving is exactly the kind of finish that makes it nice to leave your car keys in Boston.",
+    source: "https://www.gunstock.com/winter/first-timers-guide/",
+    visit: "The main entrance is on Cherry Valley Road in Gilford. The Powder Keg is in the Historic Lodge.",
+    resort: "https://www.gunstock.com/winter/dining/", booking: "https://www.gunstock.com/groups-weddings/winter-groups/", channel: "Gunstock winter group sales",
+    groups: "Gunstock lists a 20-person corporate option. An older group FAQ mentions a 12-person midweek option; ask Group Sales whether it applies to your specific date before planning around it."
+  },
+  {
+    slug: "king-pine", name: "King Pine Ski Area", short: "King Pine", town: "East Madison, NH",
+    highlight: "A family snow day at Purity Spring",
+    experience: "King Pine is a nice fit when some of the kids are ready for a lesson and others just want to play in the snow. There are backside runs off Black Bear for more confident skiers, tubing at Pine Meadows, and a separate Nordic and snowshoe area at Purity Spring if that sounds more like your speed.",
+    finish: "Pine Cone Caf\u00e9 and a cozy dinner option",
+    plan: "Pizza and a warm-up at the Pine Cone are an easy end to a family ski day. For a longer outing, Traditions at Purity Spring Resort is nearby and has the feel of a New England inn rather than a quick cafeteria stop.",
+    source: "https://www.kingpine.com/restaurant/",
+    visit: "The alpine base, Nordic trails, and Purity Spring lodging may be different stops depending on your trip.",
+    resort: "https://www.kingpine.com/", booking: "https://www.kingpine.com/tickets-passes/specials/", channel: "King Pine group rates and specials",
+    groups: "King Pine lists group rates for 20 or more. Ask the resort about smaller family parties and confirm which winter activities require separate reservations."
+  },
+  {
+    slug: "loon-mountain", name: "Loon Mountain", town: "Lincoln, NH",
+    highlight: "A three-peak ski day with a Paul Bunyan Room finish",
+    experience: "Loon is for the friends who want enough terrain to ski something different after lunch. The gondola, North Peak and South Peak give the day room to spread out; the Kancamagus 8 out of the West Basin is a highlight in its own right.",
+    finish: "Paul Bunyan Room or dinner in Lincoln",
+    plan: "The Paul Bunyan Room at the Octagon Lodge is the classic reunion spot after the group has skied in different directions all day. Dinner in Lincoln turns it into a longer evening without anyone signing up to drive back to Boston.",
+    source: "https://www.loonmtn.com/lifts",
+    visit: "Loon has several bases. The Octagon Lodge is at the gondola base, not South Peak.",
+    resort: "https://www.loonmtn.com/dining", booking: "https://www.loonmtn.com/groups", channel: "Loon Mountain group planning",
+    groups: "Use Loon's group planning page to confirm dates and eligibility. Secure rentals or lessons with the appropriate base in mind before finalizing the van schedule."
+  },
+  {
+    slug: "lost-valley", name: "Lost Valley Ski Area", short: "Lost Valley", town: "Auburn, ME",
+    highlight: "A local Maine ski hill with its own brewpub",
+    experience: "Lost Valley has the feel of an Auburn neighborhood ski hill. It makes a good trip for friends who'd pick a few hours of skiing under the lights and a shared meal over trying to cover every trail on a bigger mountain.",
+    finish: "A booth at the Lost Valley Brewpub",
+    plan: "The brewpub is part of the draw, not an afterthought. Friends who aren't skiing can meet the group right at the mountain for burgers and a Maine beer while somebody else handles the long ride back.",
+    source: "https://www.lostvalleyski.com/brewpub-auburn-maine/",
+    visit: "The ski base and brewpub are at 200 Lost Valley Road. Skiing, tubing and brewpub schedules are separate.",
+    resort: "https://www.lostvalleyski.com/the-mountain/", booking: "https://www.lostvalleyski.com/group-ski-trips/", channel: "Lost Valley Group Visits",
+    groups: "The resort's Group Visits team takes inquiries about outings. Confirm any headcount, timing, food and ticket arrangements directly."
+  },
+  {
+    slug: "mcintyre", name: "McIntyre Ski Area", short: "McIntyre Ski Area", town: "Manchester, NH",
+    highlight: "City skiing in Manchester, with a tubing hill for the rest of the crew",
+    experience: "McIntyre is a city ski hill with a beginner area big enough for a whole group of first-timers. Riders can head for the Mac Pack or Grom Park when open, while the Bonneville Family Thrill Hill gives friends who don't ski a shot at the fast lane.",
+    finish: "A short session and dinner downtown",
+    plan: "This makes an easy winter outing for a work team: some people ski, some tube, and everyone can fit around the same dinner table in Manchester afterward.",
+    source: "https://www.mcintyreskiarea.com/",
+    visit: "The base is at 50 Chalet Way. Tubing and ski sessions have separate schedules.",
+    resort: "https://www.mcintyreskiarea.com/contact-us/", booking: "https://www.mcintyreskiarea.com/tickets/", channel: "McIntyre winter tickets, groups and events",
+    groups: "McIntyre lists group rates for 15 to 25. Check regular ticket or small lesson options for a van-size group."
+  },
+  {
+    slug: "mount-southington", name: "Mount Southington Ski Area", short: "Mount Southington", town: "Plantsville, CT",
+    highlight: "Night skiing on a former Connecticut dairy farm",
+    experience: "At Mount Southington the original red barn is still there, long after the dairy farm became a ski area in 1964. Night skiing is part of the character here: a few runs under the lights, with the old barn just downhill when it's time to warm your hands.",
+    finish: "Waffles or a bite at the Red Barn",
+    plan: "The Red Barn and Waffle Haus make a night on the hill feel like an outing, even for the friend who's only coming for a beginner lesson. It's a later-start alternative to waking everyone before dawn for a big resort trip.",
+    source: "https://mountsouthington.com/dining/dining-and-apres-ski",
+    visit: "The base is on Mount Vernon Road in Plantsville. Night sessions and food service depend on the date.",
+    resort: "https://mountsouthington.com/", booking: "https://www.mountsouthington.com/programs/group-coordinator-information/", channel: "Group coordinator information",
+    groups: "The published coordinator program is geared toward recurring after-school groups, not a guaranteed discount for a one-off visit. Ask what is available for your date."
+  },
+  {
+    slug: "mount-sunapee", name: "Mount Sunapee", town: "Newbury, NH",
+    highlight: "Lake Sunapee views, first turns at South Peak, and Goosefeathers after",
+    experience: "On a clear day from the summit, Lake Sunapee opens up below the mountain. Confident skiers can head for Sunbowl while people learning the ropes have their own area at South Peak. That makes Sunapee a good pick when the group chat includes both passholders and friends who haven't skied in years.",
+    finish: "Goosefeathers after the last run",
+    plan: "The name goes back to the mountain's goose mascot, which also turns up in trail names like Eggbeater. A round or a bite upstairs at Goosefeathers in Spruce Lodge is a good reason to keep the return a little later than last chair.",
+    source: "https://www.mountsunapee.com/explore-the-resort/about-the-resort/about-mount-sunapee.aspx",
+    visit: "The alpine base is off Route 103, separate from the state beach. South Peak has its own lesson meeting area.",
+    resort: "https://www.mountsunapee.com/", booking: "https://www.mountsunapee.com/explore-the-resort/about-the-resort/groups-and-weddings/winter-groups.aspx", channel: "Mount Sunapee Winter Groups",
+    groups: "The resort lists a 20-ticket minimum for its standard winter groups. If you're coming in one 14-passenger van, arrange regular tickets or ask Group Sales about smaller midweek visits."
+  },
+  {
+    slug: "nashoba-valley", name: "Nashoba Valley Ski Area", short: "Nashoba Valley", town: "Westford, MA",
+    highlight: "Ski under the lights and linger at the Outlook",
+    experience: "Nashoba Valley is close enough for an after-work ski night. A few laps on a lit hill make an ordinary weeknight feel like a trip, and the separate tubing park is a good alternative for a crowd that isn't interested in lessons.",
+    finish: "A table with a view of the slopes",
+    plan: "The Outlook Restaurant overlooks the hill. Friends can come for dinner even if they'd rather watch the lights than ski under them.",
+    source: "https://skinashoba.com/aboutus/",
+    visit: "Skiing and the Outlook are at 79 Powers Road in Westford. Tubing uses a separate entrance at 179 Great Road in Littleton.",
+    resort: "https://skinashoba.com/home-page/", booking: "https://skinashoba.com/contact-us/", channel: "Nashoba Valley ticket and group inquiries",
+    groups: "Use the official resort contact to ask about winter group arrangements. Ski and tubing reservations are separate; don't assume a group rate."
+  },
+  {
+    slug: "otis-ridge", name: "Otis Ridge", town: "Otis, MA",
+    highlight: "An old-school Berkshire hill for learning with friends",
+    experience: "Otis Ridge has taught generations to ski since opening in 1946. The Meadow and Camp slopes tell you what kind of place it is: the hill has put real space aside for new skiers rather than treating the beginner run as an afterthought.",
+    finish: "The Grouse House",
+    plan: "The Grouse House was built for people coming to stay and ski. A meal or a warm-up there keeps the trip small and local, which is a big part of why you'd choose Otis over a larger resort.",
+    source: "https://otisridge.com/history-of-the-ridge/",
+    visit: "The base is on Monterey Road. The hill and Grouse House have their own operating hours.",
+    resort: "https://otisridge.com/group-lessons-and-packages/", booking: "https://otisridge.com/groups/", channel: "Otis Ridge group inquiry form",
+    groups: "Otis Ridge posts group outing rates for 15 or more. Small private group lessons have separate terms; check the ski school page if instruction matters more than ticket discounts."
+  },
+  {
+    slug: "pats-peak", name: "Pats Peak", town: "Henniker, NH",
+    highlight: "Runs under the lights and the famous M&M cookie",
+    experience: "At Pats Peak, skiing after dark doesn't have to be only for the experts. The mountain lights terrain at different levels, including a beginner run, so a group can arrive in the afternoon and stay out once the sun goes down.",
+    finish: "A Tradewinds Caf\u00e9 cookie before the ride home",
+    plan: "The oversized M&M cookie is a Pats Peak tradition. For a group with different ideas about skiing, a trip can be as simple as laps under the lights for some, snow tubing for others, and everyone back in the lodge for dessert.",
+    source: "https://www.patspeak.com/things-to-do/dining/cafeterias/",
+    visit: "The ski base is on Flanders Road. Groups booked with the resort check in at the Group Shack near the parking area.",
+    resort: "https://www.patspeak.com/the-mountain/cams-media/news-room/", booking: "https://www.patspeak.com/groups-weddings/group-information/", channel: "Pats Peak Group Sales and trip planning",
+    groups: "Standard ski group pricing requires 15 lift tickets on one date. Smaller groups can ask about regular ticket or lesson choices; special event offers have their own rules."
+  },
+  {
+    slug: "pleasant-mountain", name: "Pleasant Mountain", town: "Bridgton, ME", edge: true,
+    highlight: "A Maine night-ski trip above Moose Pond",
+    experience: "The lights on Pleasant Mountain are visible across Moose Pond. The Bridgton ski area grew from a trail cut by local volunteers and students in 1938, and skiing here after sunset is still its own kind of outing.",
+    finish: "Burgers and apr\u00e8s at Blizzard's Pub",
+    plan: "Blizzard's is the slopeside stop for a burger, a drink and, on select nights, live entertainment. It's a good mountain for a later start from Boston if the crew is more interested in evening turns than first chair.",
+    source: "https://www.pleasantmountain.com/winter-activities/night-skiing",
+    visit: "The main base is on Mountain Road in Bridgton. Night terrain and pub entertainment vary by date.",
+    resort: "https://www.pleasantmountain.com/getting-here", booking: "https://www.pleasantmountain.com/groups", channel: "Pleasant Mountain group sales",
+    groups: "The resort lists group pricing for 20 or more on eligible nonholiday weekdays. Have a regular-ticket plan for a party of 14 or fewer."
+  },
+  {
+    slug: "powder-ridge", name: "Powder Ridge Mountain Park & Resort", short: "Powder Ridge", town: "Middlefield, CT",
+    highlight: "Tube Town, the Jib Park and dinner at Fire at the Ridge",
+    experience: "Powder Ridge gives a mixed group more to do than stand around waiting for the skiers. Tube Town has its own part of the hill, and the trail map marks dedicated places to learn, ride park features or take normal lift-served runs.",
+    finish: "Dinner without leaving the mountain",
+    plan: "Fire at the Ridge gives this Middlefield trip a proper finish, particularly for a birthday or group of friends with some non-skiers. The fun is everyone doing the snow day their way, then coming back to one table.",
+    source: "https://powderridgepark.com/park-info/frequently-asked-questions/",
+    visit: "The base is on Powder Hill Road. Tubing sessions and ski lift tickets are sold separately.",
+    resort: "https://powderridgepark.com/", booking: "https://powderridgepark.com/activities/winter-party-package/", channel: "Powder Ridge winter party and group options",
+    groups: "The resort advertises winter party and multiweek programs. Ask Sales about a regular one-day ski outing if neither fits your group."
+  },
+  {
+    slug: "ragged-mountain", name: "Ragged Mountain Resort", short: "Ragged Mountain", town: "Danbury, NH",
+    highlight: "Two peaks, wooded runs and a stop at Stone Hearth",
+    experience: "At Ragged, the saddle between the main mountain and Spear Mountain gives tree skiers something to look forward to when the glades are open. It also has a separate Barnyard area for newer skiers who would rather work on their turns than chase the group into the woods.",
+    finish: "From Spear Mountain to Stone Hearth",
+    plan: "Stone Hearth is the base-area meeting place after a day spent exploring both peaks. Ragged suits a crew that wants to spend its daylight skiing and still sit down together before the drive back.",
+    source: "https://www.raggedmountainresort.com/about/",
+    visit: "The ski base is at 620 Ragged Mountain Road in Danbury.",
+    resort: "https://www.raggedmountainresort.com/about/", booking: "https://www.raggedmountainresort.com/groups/", channel: "Ragged Mountain ski and snowboard group sales",
+    groups: "Ragged lists ski and snowboard group pricing for 15 or more. Ask whether any smaller-group options are offered or plan on individually purchased tickets."
+  },
+  {
+    slug: "saskadena-six", name: "Saskadena Six Ski Area", short: "Saskadena Six", town: "South Pomfret, VT", edge: true,
+    highlight: "A Vermont village weekend with a run down The Face",
+    experience: "Saskadena Six is the hill for people who want a smaller Vermont ski area and a real town nearby. The Face is the steep line front and center, but it shares the mountain with easier wooded runs and a learning area.",
+    finish: "An evening in Woodstock",
+    plan: "South Pomfret is where you ski; Woodstock is where the weekend slows down. Leave the boots at the inn, spend some time around the village green, and make dinner as much a part of the trip as the mountain.",
+    source: "https://www.saskadenasix.com/winter/conditions",
+    visit: "The ski base is in South Pomfret, separate from the Woodstock Inn. Check the hill's dated operating calendar for midweek trips.",
+    resort: "https://www.saskadenasix.com/winter/lift-tickets-passes", booking: "https://www.woodstockinn.com/gather/meetings-groups/meetings-groups/event-facilities", channel: "Saskadena Six lodge and private mountain rental",
+    groups: "The Woodstock Inn lists the ski lodge for group events and a separate private mountain rental. For an ordinary day trip, check regular tickets and lessons."
+  },
+  {
+    slug: "ski-bradford", name: "Ski Bradford", town: "Haverhill, MA",
+    highlight: "Twilight skiing on a Merrimack Valley neighborhood hill",
+    experience: "Bradford is for a winter afternoon that doesn't need a highway expedition. Trails have names like Wasp and Lower Hornet, the base has a full lodge, and on a night session you can be on the snow well after a typical winter sunset.",
+    finish: "Hot chocolate, then home",
+    plan: "This is a good first ski night for families: a short ride from Greater Boston, time on the hill, and a snack in the lodge. Making it easy is the point.",
+    source: "https://skibradford.com/snow-report/",
+    visit: "The ski area is on South Cross Road in Haverhill. Twilight and night tickets depend on the date.",
+    resort: "https://skibradford.com/faq/", booking: "https://skibradford.com/contact-us/", channel: "Ski Bradford program and group inquiries",
+    groups: "Contact Ski Bradford about current group options. A school ski program isn't the same as a single-date outing for friends or coworkers."
+  },
+  {
+    slug: "ski-butternut", name: "Ski Butternut", town: "Great Barrington, MA", edge: true,
+    highlight: "Long Berkshire cruisers and dinner in Great Barrington",
+    experience: "Upper Applejack winds along the upper mountain, the kind of blue run a group can come back to more than once. Ski Butternut also has learning terrain and separate tubing, so the Great Barrington trip doesn't have to revolve around the strongest skier.",
+    finish: "The good part of a South Berkshires ski day",
+    plan: "Butternut is as much a Great Barrington outing as it is a ski trip. A day on the mountain followed by dinner downtown is a better reason to go west than trying to get back on the highway at last chair.",
+    source: "https://skibutternut.com/the-mountain/trails-conditions/trail-map-videos",
+    visit: "The mountain is on State Road in Great Barrington. The tubing area has separate tickets.",
+    resort: "https://skibutternut.com/contact", booking: "https://skibutternut.com/tickets-passes/groups-of-20", channel: "Ski Butternut group order form",
+    groups: "The listed lift-ticket group discount starts at 20, on eligible dates with an advance order and a single payment. For a crowd of 14 or fewer, check regular tickets."
+  },
+  {
+    slug: "ski-sundown", name: "Ski Sundown", town: "New Hartford, CT",
+    highlight: "From first turns at Sunnyside to Ski Sundown after dark",
+    experience: "Sunnyside is a separate learning area where beginners can get comfortable, including under the lights. At the other end of the spectrum is a trail called Satan's Stairway. That's the appeal for a mixed crew: the beginner and the expert can both have a real ski night.",
+    finish: "An evening built around the snow",
+    plan: "The mountain lives up to its name after sunset. It's a good pick for friends who want to ski a proper session without the pre-dawn alarm, with time afterward to warm up at the lodge before the drive.",
+    source: "https://skisundown.com/the-mountain/night-skiing/",
+    visit: "The base is on Ratlum Road in New Hartford. Lessons and night lift access depend on the date.",
+    resort: "https://skisundown.com/", booking: "https://skisundown.com/lessons-packages/single-visit-groups/", channel: "Ski Sundown single-visit groups",
+    groups: "The resort's single-visit group option starts at 20 on select dates. Ask about regular tickets or beginner packages when your group is smaller."
+  },
+  {
+    slug: "ski-ward", name: "Ski Ward", town: "Shrewsbury, MA",
+    highlight: "TubaSlide laps and a slopeside lunch in Shrewsbury",
+    experience: "Ski Ward is a small hill that's easy to say yes to. It's been around since 1939, but the pitch for a group today is straightforward: ski or take a lesson on one side, ride the TubaSlide on the other, and nobody needs to be good at skiing to have a fun day.",
+    finish: "Lunch at the Slopeside Bar & Grill",
+    plan: "The Slopeside Bar & Grill lets the group eat together without trying to squeeze a second destination into a half-day. That makes it especially good for a family get-together or a birthday with a mix of ages.",
+    source: "https://skiward.com/mountain-info/about-us/",
+    visit: "The ski base is on Main Street in Shrewsbury. TubaSlide and skiing are separate bookings.",
+    resort: "https://skiward.com/mountain-info/contact-us/", booking: "https://skiward.com/group-sales-request/", channel: "Ski Ward Group Sales request",
+    groups: "Ski Ward's group request lists options from 10 guests. Confirm which apply to skiing, lessons or tubing and what your date requires."
+  },
+  {
+    slug: "tenney-mountain", name: "Tenney Mountain Resort", short: "Tenney Mountain", town: "Plymouth, NH",
+    highlight: "Old-school New Hampshire skiing on the Hornet side",
+    experience: "Tenney is a revived New England ski hill with winding trails and a chairlift called the Hornet that dates to the 1960s. Its older trail layout feels different from the broad, straight routes at bigger resorts, which is a good reason to make the trip to Plymouth.",
+    finish: "Backcountry Bar & Grill at the base",
+    plan: "The Backcountry is right at the foot of the hill. On some dates there is music in the lodge, but even on an ordinary afternoon it's a place to sit down for more than a snack before heading south.",
+    source: "https://skitenney.com/about/",
+    visit: "The ski base and Backcountry Bar & Grill are on Tenney Mountain Road. The resort posts lift and dining hours separately.",
+    resort: "https://skitenney.com/dining/", booking: "https://skitenney.com/private-events/", channel: "Tenney events inquiry",
+    groups: "The resort takes private event inquiries and has separate group tubing arrangements. Ask what is available for a single private ski day."
+  },
+  {
+    slug: "wachusett-mountain", name: "Wachusett Mountain", town: "Princeton, MA",
+    highlight: "Summit laps close to Boston, with the Coppertop afterward",
+    experience: "Wachusett can feel like a full mountain day without a drive to the White Mountains. There are summit laps off the Polar Express for regulars, lower-mountain terrain for learners, and lights for friends who can't get out of Boston until the afternoon.",
+    finish: "Meet at the Coppertop Lounge",
+    plan: "The Coppertop sits in the base lodge, so the friends who call it early can still hang out while everyone else gets another lap. It suits an office ski night as well as a Saturday with friends.",
+    source: "https://www.wachusett.com/the-mountain/resort-services/food-beverage/",
+    visit: "Wachusett recommends 41 Mile Hill Road in Westminster for GPS; the resort's mailing address is in Princeton.",
+    resort: "https://www.wachusett.com/contact-us/", booking: "https://www.wachusett.com/tickets-passes/group-season-passes/group-trips/", channel: "Wachusett Mountain group trips",
+    groups: "Wachusett lists single-visit group trips for parties of 15 or more. Ask about regular dated sessions and any suitable small-group lesson choices for up to 14."
+  },
+  {
+    slug: "waterville-valley", name: "Waterville Valley Resort", short: "Waterville Valley", town: "Waterville Valley, NH",
+    highlight: "Ski Green Peak and stay in the valley for dinner",
+    experience: "Waterville Valley makes sense when half the group wants to ski and the other half wants a village weekend. Green Peak gives skiers a separate corner of the mountain to explore, while Town Square has its own restaurants and places to pass an afternoon off the slopes.",
+    finish: "Freestyle Lounge or Town Square",
+    plan: "The Freestyle Lounge upstairs in the base lodge is the easy apr\u00e8s choice. Dinner down in Town Square feels more like a getaway, especially if the group is staying overnight and doing it all again in the morning.",
+    source: "https://www.waterville.com/blog/waterville-valley-for-non-skiers",
+    visit: "The alpine base is at 1 Ski Area Road. Town Square is a separate stop down in the valley.",
+    resort: "https://www.waterville.com/mountain-dining", booking: "https://www.waterville.com/group-tickets", channel: "Waterville Valley group tickets and sales",
+    groups: "Ask Group Sales what fits your headcount, date and rental needs. Do not assume published larger-group benefits apply to 14 passengers."
+  },
+  {
+    slug: "whaleback-mountain", name: "Whaleback Mountain", town: "Enfield, NH",
+    highlight: "A night on an Upper Valley community ski hill",
+    experience: "Whaleback has the feel of a local ski hill that people keep coming back to. Night skiing is a big part of that culture: the mountain has even hosted an adult dual-slalom league under the lights. It's a different kind of trip from disappearing into a giant resort for a day.",
+    finish: "A warm-up at the Whale",
+    plan: "The lodge and Whaleback Pub give a night on the hill somewhere to end. A crew that likes informal places and a few runs after sundown will probably get more out of this trip than one looking for a sprawling resort village.",
+    source: "https://www.whaleback.com/winter-events",
+    visit: "The base is off I-89 in Enfield. Public access and lodge hours vary on race and event nights.",
+    resort: "https://www.whaleback.com/hours-location", booking: "https://www.whaleback.com/adult-programs", channel: "Whaleback group lesson and event contacts",
+    groups: "Whaleback lists adult group lesson options. Ask its events or learning team what it can offer for a private group on one day; lessons and lift tickets may be separate."
+  },
+  {
+    slug: "yawgoo-valley", name: "Yawgoo Valley Ski Area", short: "Yawgoo Valley", town: "Exeter, RI",
+    highlight: "First turns at Rhode Island's only ski area",
+    experience: "A ski trip to Rhode Island usually gets a second look in the group chat. Yawgoo Valley is the state's only ski area, and the small hill in Exeter is a welcome change of pace for kids or adults who would rather learn at a local place than a destination resort.",
+    finish: "Ski school for some, a tubing session for others",
+    plan: "A couple of small lessons can make the trip for a group of first-timers. The separate tubing park makes it a snow day even for the family members who are perfectly happy never putting on ski boots.",
+    source: "https://yawgoo.com/winter/about/",
+    visit: "The ski area is on Yawgoo Valley Road in Exeter. Tubing is a separately timed activity.",
+    resort: "https://yawgoo.com/winter/about/", booking: "https://yawgoo.com/winter/snowsports/private-lessons/", channel: "Yawgoo Valley winter lesson reservations",
+    groups: "Private lessons are offered for small groups of similar ability. Check the posted limits and ask the resort directly about ticket options for a larger party."
+  }
+];
+
+module.exports = resorts.sort((a, b) => a.name.localeCompare(b.name, "en"));

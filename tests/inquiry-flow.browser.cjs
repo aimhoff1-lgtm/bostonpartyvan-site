@@ -222,10 +222,90 @@ async function main() {
         console.log("Winter card links, estimate-to-quote handoff, and guide estimate checked");
       }
 
-      const landing = "/guides/boston-ski-trip-transportation/?utm_source=google&utm_medium=cpc&utm_campaign=winter-test&gclid=test-click";
+      await visit(origin + "/guides/boston-ski-trip-transportation/");
+      await page.getByRole("link", { name: "Browse ski mountains from Boston" }).click();
+      const resortDirectory = page.locator(".resort-list");
+      assert.equal(await resortDirectory.locator("li").count(), 32);
+      assert.equal(await resortDirectory.locator("[data-short-drive]").count(), 15);
+      assert.equal(await resortDirectory.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length), mobile ? 1 : 2);
+      assert.match(await resortDirectory.locator("li").first().textContent(), /Berkshire East/);
+      await page.getByRole("radio", { name: "Distance from Boston" }).check();
+      assert.match(await resortDirectory.locator("li").first().textContent(), /Blue Hills/);
+      const miles = await resortDirectory.locator("li").evaluateAll((els) => els.map((el) => Number(el.dataset.miles)));
+      assert.deepEqual(miles, miles.toSorted((a, b) => a - b));
+      await page.getByRole("radio", { name: "A–Z" }).check();
+      assert.match(await resortDirectory.locator("li").first().textContent(), /Berkshire East/);
+      await noOverflow();
+      await page.screenshot({ path: path.join(output, `${prefix}ski-directory-${viewport.width}.png`), animations: "disabled" });
+      const map = page.locator("#ski-resort-map");
+      await map.locator(".leaflet-overlay-pane path").first().waitFor();
+      const visibleResorts = () => map.evaluate((m) => m.querySelectorAll(".ski-map-pin").length +
+        Array.from(m.querySelectorAll(".ski-map-cluster span")).reduce((total, marker) => total + Number(marker.textContent), 0));
+      assert.equal(await visibleResorts(), 32);
+      await map.screenshot({ path: path.join(output, `${prefix}ski-map-${viewport.width}.png`), animations: "disabled", style: ".site-header { visibility: hidden !important; }" });
+      await map.locator(".ski-map-cluster").first().click();
+      await page.getByRole("button", { name: "Show all resorts" }).click();
+      assert.equal(await visibleResorts(), 32);
+      const resortTitle = await map.locator(".ski-map-pin").first().getAttribute("title");
+      const pin = map.locator(`.ski-map-pin[title=${JSON.stringify(resortTitle)}]`);
+      const expectedPath = await resortDirectory.getByRole("link", { name: resortTitle, exact: true }).evaluate((el) => new URL(el.href).pathname);
+      if (mobile) await pin.tap();
+      else {
+        await pin.focus();
+        await page.keyboard.press("Enter");
+      }
+      const mapGuide = map.getByRole("link", { name: "View Boston Party Van guide" });
+      assert.equal(await mapGuide.evaluate((el) => new URL(el.href).pathname), expectedPath);
+      assert.match(await map.getByRole("link", { name: "Google Maps directions" }).getAttribute("href"), /origin=Boston\+Common/);
+      await mapGuide.click();
+      const canonicalPath = (value) => value.replace(/\/index\.html$/, "/");
+      await page.waitForURL((url) => canonicalPath(url.pathname) === canonicalPath(expectedPath));
+      await page.goBack();
+      await resortDirectory.getByRole("link", { name: "Mount Sunapee", exact: true }).click();
+      assert.equal(await page.locator("h1").textContent(), "Boston to Mount Sunapee Ski Transportation");
+      await noOverflow();
+      await page.screenshot({ path: path.join(output, `${prefix}mount-sunapee-${viewport.width}.png`), animations: "disabled" });
+      const apres = page.locator(".apres-spots");
+      assert.deepEqual(await apres.getByRole("link").allTextContents(), ["Goosefeathers Pub", "Salt hill Shanty", "Bubba's Bar & Grille"]);
+      assert.match(await apres.locator("li").first().textContent(), /Spruce Lodge/);
+      assert.equal(await apres.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length), mobile ? 1 : 3);
+      await apres.screenshot({ path: path.join(output, `${prefix}ski-apres-${viewport.width}.png`), animations: "disabled" });
+      await page.locator(".resort-photo img").scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => document.querySelector(".resort-photo img").naturalWidth > 0);
+      await page.getByRole("link", { name: "Estimate a day trip", exact: true }).click();
+      await page.waitForURL((url) => url.searchParams.get("estimate") === "ski" && url.hash === "#pricing");
+      const skiEstimate = page.locator("#estimateForm");
+      assert.equal(await skiEstimate.locator('[name="tripType"]').inputValue(), "ski");
+      assert.equal(await skiEstimate.locator('[name="stopLocation"]').inputValue(), "Mount Sunapee, Newbury, NH");
+      assert.equal(await skiEstimate.locator('[name="returnToPickup"]').isChecked(), true);
+      assert.equal(await skiEstimate.locator('[name="multiDay"]').isChecked(), false);
+      await skiEstimate.locator('[name="miles"]').fill("204");
+      await skiEstimate.locator('[name="hours"]').fill("10");
+      await skiEstimate.locator('button[type="submit"]').click();
+      assert.match(await page.locator("#estimateResult .estimate-price").textContent(), /\$[\d,]+ - \$[\d,]+/);
+
+      await visit(origin + "/guides/ski-resorts/mount-sunapee/");
+      await page.getByRole("link", { name: "Ask about overnight ski service" }).click();
+      await page.waitForURL((url) => url.searchParams.get("service") === "overnight" && url.hash === "#quote");
+      const overnightForm = page.locator("#quoteForm");
+      assert.equal(await overnightForm.locator('[name="eventType"]').inputValue(), "ski");
+      assert.equal(await overnightForm.locator('[name="customServices"][value="multi_day"]').isChecked(), true);
+      assert.equal(await overnightForm.locator('[name="serviceEndDate"]').isVisible(), true);
+      assert.equal(await overnightForm.locator('[name="notes"]').getAttribute("required"), "");
+      assert.equal(await overnightForm.locator('[name="stopLocation"]').inputValue(), "Mount Sunapee, Newbury, NH");
+
+      await visit(origin + "/guides/ski-resorts/mount-sunapee/");
+      await page.getByRole("link", { name: "Request a day-trip quote" }).click();
+      await page.waitForURL((url) => url.searchParams.get("service") === "day-trip" && url.hash === "#quote");
+      assert.equal(await overnightForm.locator('[name="returnToPickup"]').isChecked(), true);
+      assert.equal(await overnightForm.locator('[name="customServices"][value="multi_day"]').isChecked(), false);
+      assert.equal(await overnightForm.locator('[name="stopLocation"]').inputValue(), "Mount Sunapee, Newbury, NH");
+      console.log(`Ski directory, map, day-trip estimate, and overnight quote checked at ${viewport.width}px`);
+
+      const landing = "/guides/ski-resorts/mount-sunapee/?utm_source=google&utm_medium=cpc&utm_campaign=winter-test&gclid=test-click";
       await visit(origin + landing);
       await noOverflow();
-      await page.locator(".winter-guide-intro a[href$='#quote']").click();
+      await page.locator(".main-nav .nav-cta").evaluate((link) => link.click());
       await page.waitForURL((url) => ["/", "/index.html"].includes(url.pathname) && url.hash === "#quote");
       await page.addStyleTag({ content: "html { scroll-behavior: auto !important; }" });
       const form = page.locator("#quoteForm");

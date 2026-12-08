@@ -688,6 +688,17 @@ function returnsToPickup(data) {
   return data.get("returnToPickup") === "on";
 }
 
+function prefillSkiMountain(form, route, planner, params) {
+  const service = params.get("service");
+  const mountain = (params.get("mountain") || "").trim().replace(/\s+/g, " ").slice(0, 140);
+  if (!["day-trip", "overnight"].includes(service) || !mountain || !planner || !route?.returnToggle) return false;
+  if (form.querySelector("[data-stop]") || route.pickup.value.trim() || route.dropoff.value.trim()) return false;
+
+  if (service === "day-trip") route.returnToggle.checked = true;
+  planner.add({ location: mountain, main: true });
+  return true;
+}
+
 function readFinalDropoff(data, stops = readTripStops(data)) {
   if (returnsToPickup(data)) return String(data.get("pickup") || "").trim();
   return String(data.get("dropoff") || "").trim() || stops.at(-1)?.location || "";
@@ -1155,7 +1166,13 @@ if (estimateForm && estimateResult) {
     tripTypeInput.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
-  selectEstimateTrip(new URLSearchParams(window.location.search).get("estimate"));
+  const estimateParams = new URLSearchParams(window.location.search);
+  const estimateTrip = estimateParams.get("estimate");
+  selectEstimateTrip(estimateTrip);
+  if (estimateTrip === "ski" && prefillSkiMountain(estimateForm, estimateDropoff, estimateStops, estimateParams)) {
+    if (routePlanner) routePlanner.open = true;
+    syncRouteFields();
+  }
   document.querySelectorAll("[data-estimate-trip]").forEach((link) => {
     link.addEventListener("click", () => selectEstimateTrip(link.dataset.estimateTrip));
   });
@@ -2440,11 +2457,18 @@ if (quoteForm && quoteSuccess) {
   syncQuoteDateLimits();
   syncQuoteTimingValidity();
 
-  const quoteTripFromUrl = new URLSearchParams(window.location.search).get(
-    "trip"
-  );
+  const quoteParams = new URLSearchParams(window.location.search);
+  const quoteTripFromUrl = quoteParams.get("trip");
   if (quoteTripFromUrl) {
     applyQuoteTripPrefill(quoteTripFromUrl);
+  }
+  if (quoteTripFromUrl === "ski") {
+    if (prefillSkiMountain(quoteForm, quoteDropoff, quoteStops, quoteParams)) syncQuoteRouteFields();
+    if (quoteParams.get("service") === "overnight") {
+      const overnight = Array.from(customServiceInputs).find((input) => input.value === "multi_day");
+      if (overnight) overnight.checked = true;
+      syncCustomServiceDetails();
+    }
   }
 
   quoteForm.addEventListener("submit", async (event) => {

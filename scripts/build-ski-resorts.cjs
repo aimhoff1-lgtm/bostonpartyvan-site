@@ -1,0 +1,240 @@
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const resorts = require("./ski-resorts.cjs");
+const dining = require("./ski-resort-dining.cjs");
+const { miles: mileage, shortDriveMinutes } = require("./ski-resort-mileage.cjs");
+const locations = require("../guides/ski-resorts/resort-locations.json");
+const outline = require("../guides/ski-resorts/new-england-outline.json");
+
+const root = path.join(__dirname, "..");
+const site = "https://www.bostonpartyvan.com";
+const directoryPath = "guides/ski-resorts";
+const directoryUrl = `${site}/${directoryPath}/`;
+const imagePath = "assets/images/van-2026/sprinter-front-exterior.webp";
+const routeUrl = (resort) => `${directoryUrl}${resort.slug}/`;
+
+const escape = (value) => String(value).replace(/[&"<>]/g, (char) => ({
+  "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;"
+})[char]);
+
+const link = (href, text, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${escape(href)}">${escape(text)}</a>`;
+
+const skiFormLink = (base, form, service, resort) => {
+  const params = new URLSearchParams({ [form === "quote" ? "trip" : "estimate"]: "ski", service });
+  if (resort) params.set("mountain", `${resort.name}, ${resort.town}`);
+  return `${base}index.html?${params}#${form}`;
+};
+
+function page({ base, title, description, url, graph, content, css, styles = [], scripts = [] }) {
+  const home = `${base}index.html`;
+  const quote = `${home}?trip=ski#quote`;
+  const estimate = `${home}?estimate=ski#pricing`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escape(title)} | Boston Party Van</title>
+  <meta name="description" content="${escape(description)}" />
+  <meta name="robots" content="index,follow,max-image-preview:large" />
+  <link rel="canonical" href="${url}" />
+  <link rel="icon" href="${base}assets/images/favicon-32.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Boston Party Van" />
+  <meta property="og:title" content="${escape(title)}" />
+  <meta property="og:description" content="${escape(description)}" />
+  <meta property="og:url" content="${url}" />
+  <meta property="og:image" content="${site}/${imagePath}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..900;1,900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="${base}style.css?v=1.6.5-brand" />${styles.map((href) => `\n  <link rel="stylesheet" href="${href}" />`).join("")}
+  <link rel="stylesheet" href="${css}" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="top-strip"><p>Sprinter van bookings for Greater Boston and nearby routes</p></div>
+    <div class="nav-wrap">
+      <a class="brand" href="${home}" aria-label="Boston Party Van home"><span class="brand-lockup"><img class="brand-logo" src="${base}assets/images/bpv-web-lockup.svg" alt="" aria-hidden="true" /><span class="brand-wordmark">Boston Party Van</span></span></a>
+      <button class="menu-toggle" aria-label="Toggle menu">Menu</button>
+      <nav class="main-nav" aria-label="Main navigation">${link(`${home}#services`, "Trip Menu")}${link(estimate, "Estimate")}${link(`${base}photos.html`, "Photos")}${link(quote, "Request a Quote", "nav-cta")}</nav>
+    </div>
+  </header>
+  <main class="winter-guide-content ski-resorts">
+${content}
+  </main>
+  <footer class="site-footer"><div><h3>Boston Party Van</h3><p>Private transportation for Greater Boston and New England.</p></div><div>${link(home, "Home")}</div><div>${link(quote, "Request a Quote")}</div></footer>${scripts.map((src) => `\n  <script defer src="${src}"></script>`).join("")}
+  <script src="${base}script.js?v=1.6.3-inquiries"></script>
+</body>
+</html>
+`;
+}
+
+function breadcrumbs(items) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item }))
+  };
+}
+
+function directory() {
+  const title = `Boston Ski Day Trips: ${resorts.length} Resorts, Map & Overnight Rides`;
+  const description = `Compare ${resorts.length} ski day trips from Boston, including ${Object.keys(shortDriveMinutes).length} drives under two hours. Private rides for up to 14 with gear space, apr\u00e8s stops and custom overnight service.`;
+  const list = resorts.map((resort) => {
+    const position = locations[resort.slug];
+    const miles = mileage[resort.slug];
+    if (position?.length !== 2 || !position.every(Number.isFinite) || !Number.isFinite(miles)) {
+      throw new Error(`Missing map position or road mileage for ${resort.slug}`);
+    }
+    return `        <li data-miles="${miles}" data-latitude="${position[0]}" data-longitude="${position[1]}">
+          <h3>${link(`./${resort.slug}/index.html`, resort.name)}</h3>
+          <p class="resort-location"><span data-resort-town>${escape(resort.town)}</span> &middot; <span data-drive-miles>About ${miles} mi</span>${shortDriveMinutes[resort.slug] ? ' &middot; <strong class="ski-short-drive" data-short-drive>Under 2 hr drive</strong>' : resort.edge ? " &middot; Longer day trip" : ""}</p>
+          <p>${escape(resort.highlight)}.</p>
+          <p>${link(resort.booking, resort.channel)}</p>
+        </li>`;
+  }).join("\n");
+  return page({
+    base: "../../", title, description, url: directoryUrl, css: "resorts.css?v=map",
+    styles: ["vendor/leaflet.css", "vendor/MarkerCluster.css"],
+    scripts: ["vendor/leaflet.js", "vendor/leaflet.markercluster.js", "directory.js"],
+    graph: [
+      { "@type": "CollectionPage", url: directoryUrl, name: title, description, mainEntity: { "@id": `${directoryUrl}#mountains` } },
+      { "@type": "ItemList", "@id": `${directoryUrl}#mountains`, numberOfItems: resorts.length, itemListElement: resorts.map((resort, i) => ({
+        "@type": "ListItem", position: i + 1, name: resort.name, url: routeUrl(resort)
+      })) },
+      breadcrumbs([["Boston Party Van", `${site}/`], ["Ski resort directory", directoryUrl]])
+    ],
+    content: `    <section class="section winter-guide-intro">
+      <nav class="ski-breadcrumbs" aria-label="Breadcrumb">${link("../boston-ski-trip-transportation/index.html", "Boston ski trips")} <span aria-hidden="true">/</span> <span aria-current="page">Ski resort directory</span></nav>
+      <h1>Ski resorts near Boston</h1>
+      <p>All ${resorts.length} mountains below are available as private ski day trips from Boston, subject to availability. Ride up together, ski or snowboard, and stay for apr&egrave;s before returning the same day. There's room for up to 14 guests and their gear.</p>
+      <p>The list marks drives typically under two hours from Boston Common. Longer routes can still work as full day trips. Winter traffic, weather, and your pickup can change the drive.</p>
+      <div class="hero-actions">${link(skiFormLink("../../", "quote", "day-trip"), "Request a ski day-trip quote", "btn btn-primary")}${link(skiFormLink("../../", "pricing", "day-trip"), "Estimate a day trip", "btn btn-ghost")}${link("#overnight-ski-service", "Overnight service", "btn btn-ghost")}</div>
+    </section>
+    <section class="section ski-map-section" data-ski-map-section hidden aria-labelledby="ski-map-title">
+      <div class="resort-section-head">
+        <h2 id="ski-map-title">Resort map</h2>
+        <button type="button" class="btn btn-ghost ski-map-reset" data-ski-map-reset>Show all resorts</button>
+      </div>
+      <div id="ski-resort-map" aria-label="Interactive map of ski resorts near Boston"></div>
+      <p class="ski-map-credit">Boundary data: <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html">U.S. Census Bureau</a>. Locations: <a href="https://snowguide.com/data">SnowGuide</a>, OpenSkiData / OpenSkiMap, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Skimap.org, Who's On First and Mapterhorn (<a href="resort-locations.json">location data</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>).</p>
+      <script type="application/json" id="ski-map-outline">${JSON.stringify(outline).replaceAll("<", "\\u003c")}</script>
+    </section>
+    <section class="section" aria-labelledby="resort-directory-title">
+      <div class="resort-section-head">
+        <h2 id="resort-directory-title">Browse resorts</h2>
+        <fieldset class="resort-sort" data-resort-sort hidden>
+          <legend class="resort-sr-only">Sort resorts</legend>
+          <div class="resort-sort-options">
+            <label><input name="resort-order" type="radio" value="alphabetical" checked /><span>A&ndash;Z</span></label>
+            <label><input name="resort-order" type="radio" value="distance" /><span>Distance from Boston</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <p>Approximate driving miles from Boston Common in downtown Boston, MA. Actual mileage depends on your pickup and route.</p>
+      <ul class="resort-list" data-resort-list>
+${list}
+      </ul>
+      <p class="ski-map-credit">Driving distance references: <a href="https://www.newenglandtravelplanner.com/outdoor-activities/new-england-skiing/distances-from-boston.html">New England Travel Planner</a>, <a href="https://snowway.app/ski-resorts-near/boston">SnowWay</a> and <a href="https://megapass.info/from/boston/">Megapass.info</a>.</p>
+    </section>
+    <section class="section" id="overnight-ski-service">
+      <h2>Overnight ski trips and weekend van service</h2>
+      <p>Want two days on the slopes or a weekend in a mountain town? Ask about round-trip transportation to your hotel or rental, mountain shuttles, or having the van available during specific hours of your stay. Overnight service is quoted for your itinerary; lodging and resort bookings are separate.</p>
+      <div class="hero-actions">${link(skiFormLink("../../", "quote", "overnight"), "Ask about overnight ski service", "btn btn-primary")}</div>
+      <p>${link("../boston-ski-trip-transportation/index.html", "See the Boston ski trip guide")}</p>
+    </section>`
+  });
+}
+
+function route(resort) {
+  const base = "../../../";
+  const url = routeUrl(resort);
+  const destination = resort.short || resort.name;
+  const heading = `Boston to ${destination} Ski Transportation`;
+  const title = `Boston to ${destination} Ski Day Trips & Overnight Rides`;
+  const shortDrive = shortDriveMinutes[resort.slug];
+  const description = `Private ski day trips from Boston to ${destination} for up to 14 guests${shortDrive ? ", typically under two hours away" : ""}. Ask about overnight rides and weekend van service.`;
+  const spots = dining[resort.slug];
+  if (!spots?.length) throw new Error(`Missing apr\u00e8s-ski picks for ${resort.slug}`);
+  const apres = spots.map((spot) => `        <li>
+          <h4>${link(spot.url, spot.name)}</h4>
+          <p class="resort-location">${escape(spot.location)}</p>
+          <p>${escape(spot.notes)}</p>
+        </li>`).join("\n");
+  return page({
+    base, title, description, url, css: "../resorts.css",
+    graph: [
+      { "@type": "WebPage", url, name: title, description, mainEntity: { "@id": `${url}#service` },
+        about: { "@type": "Place", name: resort.name, url: resort.resort } },
+      { "@type": "Service", "@id": `${url}#service`, url, name: title, description,
+        serviceType: ["Private ski day-trip transportation", "Custom overnight ski van service"], areaServed: "Greater Boston",
+        provider: { "@id": `${site}/#business` }, image: `${site}/${imagePath}` },
+      breadcrumbs([["Boston Party Van", `${site}/`], ["Ski resort directory", directoryUrl], [resort.name, url]])
+    ],
+    content: `    <section class="section winter-guide-intro">
+      <nav class="ski-breadcrumbs" aria-label="Breadcrumb">${link("../index.html", "Ski resort directory")} <span aria-hidden="true">/</span> <span aria-current="page">${escape(resort.name)}</span></nav>
+      <p class="eyebrow">${escape(resort.town)}${shortDrive ? " &middot; Under 2 hr from Boston" : resort.edge ? " &middot; Longer day trip" : ""}</p>
+      <h1>${escape(heading)}</h1>
+      <p class="resort-experience">${escape(resort.experience)}</p>
+      <div class="hero-actions">${link(skiFormLink(base, "quote", "day-trip", resort), "Request a day-trip quote", "btn btn-primary")}${link(skiFormLink(base, "pricing", "day-trip", resort), "Estimate a day trip", "btn btn-ghost")}${link("#overnight-ski-service", "Overnight options", "btn btn-ghost")}</div>
+    </section>
+    <section class="section">
+      <h2>${escape(resort.finish)}</h2>
+      <p class="resort-finish">${escape(resort.plan)}</p>
+      <h3 id="apres-ski">Apr&egrave;s-ski food and drinks</h3>
+      <ul class="apres-spots" aria-labelledby="apres-ski">
+${apres}
+      </ul>
+      <p class="resort-location">Kitchen hours may differ from lift hours. For a larger group, check directly with the venue about seating.</p>
+      <p>${link(resort.source, `Explore ${destination}`)}</p>
+    </section>
+    <section class="section">
+      <h2>A ski day trip from Boston</h2>
+      <p>Ride from Greater Boston to ${escape(destination)} and back the same day, with a dedicated driver for up to 14 guests. Skis, boards and bags go in the separate rear cargo area. Build dinner or apr&egrave;s into the ride instead of heading home at last chair.</p>
+      <figure class="resort-photo"><img src="${base}${imagePath}" alt="Boston Party Van's black Mercedes-Benz Sprinter" loading="lazy" decoding="async" /><figcaption>${link(`${base}photos.html`, "See the Boston Party Van and passenger seating")}</figcaption></figure>
+    </section>
+    <section class="section" id="overnight-ski-service">
+      <h2>Stay overnight or make it a ski weekend</h2>
+      <p>Ask about transportation to your hotel or rental, scheduled rides to the mountain, or a van and driver for specific hours of your stay. We quote overnight service around your dates, lodging stop, and driving schedule. Lodging and lift tickets are booked separately.</p>
+      <div class="hero-actions">${link(skiFormLink(base, "quote", "overnight", resort), "Ask about overnight ski service", "btn btn-primary")}</div>
+    </section>
+    <section class="section" id="resort-details">
+      <h2>Lift tickets and group bookings</h2>
+      <p>${escape(resort.visit)}</p>
+      <p>${escape(resort.groups)}</p>
+      <p>${link(resort.booking, resort.channel)}</p>
+      <p>Lift tickets, rentals and lessons are booked separately through the resort. ${link(resort.resort, "Resort visitor information")}</p>
+      <p>${link("../index.html", "Compare more ski resorts near Boston")}</p>
+    </section>`
+  });
+}
+
+async function main() {
+  const output = path.join(root, directoryPath);
+  await fs.mkdir(output, { recursive: true });
+  await fs.writeFile(path.join(output, "index.html"), directory());
+  for (const resort of resorts) {
+    const folder = path.join(output, resort.slug);
+    await fs.mkdir(folder, { recursive: true });
+    await fs.writeFile(path.join(folder, "index.html"), route(resort));
+  }
+
+  const sitemapPath = path.join(root, "sitemap.xml");
+  const sitemap = await fs.readFile(sitemapPath, "utf8");
+  const entries = [directoryUrl, ...resorts.map(routeUrl)].map((url) => `  <url>\n    <loc>${url}</loc>\n  </url>`).join("\n");
+  const start = "<!-- ski-resorts:start -->";
+  const end = "<!-- ski-resorts:end -->";
+  const block = `  ${start}\n${entries}\n  ${end}`;
+  const first = sitemap.indexOf(start);
+  const last = sitemap.indexOf(end);
+  if ((first < 0) !== (last < 0) || (first >= 0 && first > last)) throw new Error("Invalid ski resort sitemap block");
+  const withBlock = first < 0
+    ? sitemap.replace("</urlset>", `${block}\n</urlset>`)
+    : sitemap.slice(0, first - 2) + block + sitemap.slice(last + end.length);
+  await fs.writeFile(sitemapPath, withBlock);
+  console.log(`Built ski resort directory and ${resorts.length} Boston-to-mountain guides.`);
+}
+
+main().catch((error) => { console.error(error); process.exitCode = 1; });
