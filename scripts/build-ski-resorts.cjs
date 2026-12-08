@@ -2,7 +2,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const resorts = require("./ski-resorts.cjs");
 const dining = require("./ski-resort-dining.cjs");
-const { miles: mileage, shortDriveMinutes } = require("./ski-resort-mileage.cjs");
+const { miles: mileage, driveMinutes, shortDriveMinutes } = require("./ski-resort-mileage.cjs");
 const locations = require("../guides/ski-resorts/resort-locations.json");
 const outline = require("../guides/ski-resorts/new-england-outline.json");
 
@@ -18,6 +18,8 @@ const escape = (value) => String(value).replace(/[&"<>]/g, (char) => ({
 })[char]);
 
 const link = (href, text, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${escape(href)}">${escape(text)}</a>`;
+const driveFilters = [[90, "Under 1.5 hr"], [150, "Under 2.5 hr"], [210, "Under 3.5 hr"], ["all", "All resorts"]];
+const driveTime = (minutes) => [Math.floor(minutes / 60) ? `${Math.floor(minutes / 60)} hr` : "", minutes % 60 ? `${minutes % 60} min` : ""].filter(Boolean).join(" ");
 
 const skiFormLink = (base, form, service, resort) => {
   const params = new URLSearchParams({ [form === "quote" ? "trip" : "estimate"]: "ski", service });
@@ -85,20 +87,21 @@ function directory() {
   const list = resorts.map((resort) => {
     const position = locations[resort.slug];
     const miles = mileage[resort.slug];
-    if (position?.length !== 2 || !position.every(Number.isFinite) || !Number.isFinite(miles)) {
-      throw new Error(`Missing map position or road mileage for ${resort.slug}`);
+    const minutes = driveMinutes[resort.slug];
+    if (position?.length !== 2 || !position.every(Number.isFinite) || !Number.isFinite(miles) || !Number.isInteger(minutes)) {
+      throw new Error(`Missing map position, mileage or drive time for ${resort.slug}`);
     }
-    return `        <li data-miles="${miles}" data-latitude="${position[0]}" data-longitude="${position[1]}">
+    return `        <li data-miles="${miles}" data-latitude="${position[0]}" data-longitude="${position[1]}" data-drive-minutes="${minutes}">
           <h3>${link(`./${resort.slug}/index.html`, resort.name)}</h3>
-          <p class="resort-location"><span data-resort-town>${escape(resort.town)}</span> &middot; <span data-drive-miles>About ${miles} mi</span>${shortDriveMinutes[resort.slug] ? ' &middot; <strong class="ski-short-drive" data-short-drive>Under 2 hr drive</strong>' : resort.edge ? " &middot; Longer day trip" : ""}</p>
+          <p class="resort-location"><span data-resort-town>${escape(resort.town)}</span> &middot; <span data-drive-miles>About ${miles} mi</span> &middot; <span data-drive-time>${driveTime(minutes)}</span>${shortDriveMinutes[resort.slug] ? ' &middot; <strong class="ski-short-drive" data-short-drive>Under 2 hr drive</strong>' : minutes >= 210 ? " &middot; Overnight recommended" : ""}</p>
           <p>${escape(resort.highlight)}.</p>
           <p>${link(resort.booking, resort.channel)}</p>
         </li>`;
   }).join("\n");
   return page({
-    base: "../../", title, description, url: directoryUrl, css: "resorts.css?v=map",
+    base: "../../", title, description, url: directoryUrl, css: "resorts.css?v=drive-time",
     styles: ["vendor/leaflet.css", "vendor/MarkerCluster.css"],
-    scripts: ["vendor/leaflet.js", "vendor/leaflet.markercluster.js", "directory.js"],
+    scripts: ["vendor/leaflet.js", "vendor/leaflet.markercluster.js", "directory.js?v=drive-time"],
     graph: [
       { "@type": "CollectionPage", url: directoryUrl, name: title, description, mainEntity: { "@id": `${directoryUrl}#mountains` } },
       { "@type": "ItemList", "@id": `${directoryUrl}#mountains`, numberOfItems: resorts.length, itemListElement: resorts.map((resort, i) => ({
@@ -110,14 +113,19 @@ function directory() {
       <nav class="ski-breadcrumbs" aria-label="Breadcrumb">${link("../boston-ski-trip-transportation/index.html", "Boston ski trips")} <span aria-hidden="true">/</span> <span aria-current="page">Ski resort directory</span></nav>
       <h1>Ski resorts near Boston</h1>
       <p>All ${resorts.length} mountains below are available as private ski day trips from Boston, subject to availability. Ride up together, ski or snowboard, and stay for apr&egrave;s before returning the same day. There's room for up to 14 guests and their gear.</p>
-      <p>The list marks drives typically under two hours from Boston Common. Longer routes can still work as full day trips. Winter traffic, weather, and your pickup can change the drive.</p>
+      <p>Drive times are one-way planning estimates from Boston Common in light traffic. Longer routes are eligible for day trips, but an overnight gives you more time on the mountain. Snow, traffic and your pickup can change the drive.</p>
       <div class="hero-actions">${link(skiFormLink("../../", "quote", "day-trip"), "Request a ski day-trip quote", "btn btn-primary")}${link(skiFormLink("../../", "pricing", "day-trip"), "Estimate a day trip", "btn btn-ghost")}${link("#overnight-ski-service", "Overnight service", "btn btn-ghost")}</div>
     </section>
     <section class="section ski-map-section" data-ski-map-section hidden aria-labelledby="ski-map-title">
       <div class="resort-section-head">
         <h2 id="ski-map-title">Resort map</h2>
-        <button type="button" class="btn btn-ghost ski-map-reset" data-ski-map-reset>Show all resorts</button>
+        <button type="button" class="btn btn-ghost ski-map-reset" data-ski-map-reset>Reset map</button>
       </div>
+      <fieldset class="resort-sort ski-drive-filter">
+        <legend>Drive time from Boston</legend>
+        <div class="resort-sort-options">${driveFilters.map(([value, label]) => `<label><input name="map-drive-time" type="radio" value="${value}"${value === "all" ? " checked" : ""} /><span>${label}</span></label>`).join("")}</div>
+        <p class="resort-location" data-map-count aria-live="polite" aria-atomic="true">Showing ${resorts.length} of ${resorts.length} resorts</p>
+      </fieldset>
       <div id="ski-resort-map" aria-label="Interactive map of ski resorts near Boston"></div>
       <p class="ski-map-credit">Boundary data: <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html">U.S. Census Bureau</a>. Locations: <a href="https://snowguide.com/data">SnowGuide</a>, OpenSkiData / OpenSkiMap, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Skimap.org, Who's On First and Mapterhorn (<a href="resort-locations.json">location data</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>).</p>
       <script type="application/json" id="ski-map-outline">${JSON.stringify(outline).replaceAll("<", "\\u003c")}</script>
@@ -125,15 +133,20 @@ function directory() {
     <section class="section" aria-labelledby="resort-directory-title">
       <div class="resort-section-head">
         <h2 id="resort-directory-title">Browse resorts</h2>
-        <fieldset class="resort-sort" data-resort-sort hidden>
+        <div class="resort-filters" data-resort-filters hidden>
+        <label for="resort-drive-time">Filter by drive time</label>
+        <select id="resort-drive-time" data-resort-time>${driveFilters.map(([value, label]) => `<option value="${value}"${value === "all" ? " selected" : ""}>${label}</option>`).join("")}</select>
+        <fieldset class="resort-sort" data-resort-sort>
           <legend class="resort-sr-only">Sort resorts</legend>
           <div class="resort-sort-options">
             <label><input name="resort-order" type="radio" value="alphabetical" checked /><span>A&ndash;Z</span></label>
             <label><input name="resort-order" type="radio" value="distance" /><span>Distance from Boston</span></label>
           </div>
         </fieldset>
+        </div>
       </div>
       <p>Approximate driving miles from Boston Common in downtown Boston, MA. Actual mileage depends on your pickup and route.</p>
+      <p class="resort-location" data-resort-count>Showing ${resorts.length} of ${resorts.length} resorts</p>
       <ul class="resort-list" data-resort-list>
 ${list}
       </ul>
@@ -178,6 +191,7 @@ function route(resort) {
       <p class="eyebrow">${escape(resort.town)}${shortDrive ? " &middot; Under 2 hr from Boston" : resort.edge ? " &middot; Longer day trip" : ""}</p>
       <h1>${escape(heading)}</h1>
       <p class="resort-experience">${escape(resort.experience)}</p>
+      <p class="resort-location">About ${mileage[resort.slug]} mi &middot; ${driveTime(driveMinutes[resort.slug])} from Boston Common in light traffic${driveMinutes[resort.slug] >= 210 ? " &middot; Overnight recommended" : ""}</p>
       <div class="hero-actions">${link(skiFormLink(base, "quote", "day-trip", resort), "Request a day-trip quote", "btn btn-primary")}${link(skiFormLink(base, "pricing", "day-trip", resort), "Estimate a day trip", "btn btn-ghost")}${link("#overnight-ski-service", "Overnight options", "btn btn-ghost")}</div>
     </section>
     <section class="section">

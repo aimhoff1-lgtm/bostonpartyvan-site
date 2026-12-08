@@ -354,4 +354,4 @@ const resorts = [
   }
 ];
 
-module.exports = resorts.sort((a, b) => a.name.localeCompare(b.name, "en"));
+module.exports = [...resorts, ...require("./ski-resorts-expanded.cjs")].sort((a, b) => a.name.localeCompare(b.name, "en"));

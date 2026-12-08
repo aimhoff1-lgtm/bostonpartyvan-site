@@ -1,6 +1,7 @@
 const spot = (name, location, notes, url) => ({ name, location, notes, url });
 
 module.exports = {
+  ...require("./ski-resort-dining-expanded.cjs"),
   "berkshire-east": [
     spot("Crazy Horse Bar & Grill", "Main Lodge, slopeside", "A sit-down meal upstairs in the lodge, with the base area right outside. The natural stop if friends are finishing their runs at different times.", "https://berkshireeast.com/plan/where-to-eat"),
     spot("The Blue Rock Restaurant & Bar", "Shelburne Falls, MA", "A changing dinner menu overlooking the Deerfield River and Bridge of Flowers. A good stop heading east on Route 2; call first for a big table.", "https://thebluerockrestaurant.com/"),

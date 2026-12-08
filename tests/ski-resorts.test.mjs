@@ -5,7 +5,7 @@ import resorts from "../scripts/ski-resorts.cjs";
 import dining from "../scripts/ski-resort-dining.cjs";
 import mileageData from "../scripts/ski-resort-mileage.cjs";
 
-const { miles: mileage, shortDriveMinutes } = mileageData;
+const { miles: mileage, driveMinutes, shortDriveMinutes } = mileageData;
 
 const site = "https://www.bostonpartyvan.com";
 const read = (file) => readFile(new URL(`../${file}`, import.meta.url), "utf8");
@@ -36,21 +36,37 @@ test("all directory entries have a sortable road distance and a licensed resort 
   assert.match(directory, /id="ski-map-outline"/);
   assert.match(directory, /value="alphabetical" checked/);
   assert.match(directory, /value="distance"/);
-  assert.match(directory, /All 32 mountains below are available as private ski day trips/);
+  assert.ok(directory.includes(`All ${resorts.length} mountains below are available as private ski day trips`));
   assert.equal((directory.match(/data-short-drive>/g) || []).length, Object.keys(shortDriveMinutes).length);
   assert.ok(Object.values(shortDriveMinutes).every((minutes) => minutes > 0 && minutes < 120));
   assert.equal(shortDriveMinutes["whaleback-mountain"], undefined);
-  const entries = [...directory.matchAll(/<li data-miles="(\d+)" data-latitude="([\d.]+)" data-longitude="(-[\d.]+)">/g)];
+  const entries = [...directory.matchAll(/<li data-miles="(\d+)" data-latitude="([\d.]+)" data-longitude="(-[\d.]+)" data-drive-minutes="(\d+)">/g)];
   assert.equal(entries.length, resorts.length);
   assert.equal(Object.keys(mileage).length, resorts.length);
+  assert.equal(Object.keys(driveMinutes).length, resorts.length);
   assert.equal(Object.keys(locations).filter((key) => !key.startsWith("_")).length, resorts.length);
   for (const [index, resort] of resorts.entries()) {
-    const [, miles, latitude, longitude] = entries[index].map(Number);
+    const [, miles, latitude, longitude, minutes] = entries[index].map(Number);
     assert.equal(miles, mileage[resort.slug]);
+    assert.equal(minutes, driveMinutes[resort.slug]);
     assert.deepEqual([latitude, longitude], locations[resort.slug]);
-    assert.ok(miles >= 10 && miles < 180);
-    assert.ok(latitude > 41 && latitude < 45 && longitude > -74 && longitude < -70);
+    assert.ok(miles >= 10 && miles < 275);
+    assert.ok(minutes >= 25 && minutes < 270);
+    assert.ok(latitude > 41 && latitude < 46 && longitude > -74 && longitude < -70);
   }
+});
+
+test("the map and list offer the same drive-time limits and keep longer trips available", async () => {
+  const directory = await read("guides/ski-resorts/index.html");
+  const values = ["90", "150", "210", "all"];
+  assert.deepEqual([...directory.matchAll(/name="map-drive-time" type="radio" value="([^"]+)"/g)].map(([, value]) => value), values);
+  const select = directory.match(/<select id="resort-drive-time"[^>]*>(.*?)<\/select>/)?.[1];
+  assert.deepEqual([...select.matchAll(/<option value="([^"]+)"/g)].map(([, value]) => value), values);
+  assert.ok(driveMinutes.sugarloaf >= 210);
+  assert.ok(driveMinutes["jay-peak"] >= 210);
+  assert.ok(driveMinutes.attitash < 210);
+  assert.ok(driveMinutes["jiminy-peak"] > 150);
+  assert.ok(driveMinutes["blue-hills"] < 90);
 });
 
 test("each resort leads with a distinct experience before booking information", async () => {

@@ -1,27 +1,40 @@
 // Road-mile estimates from Boston Common, not a live calculation or a van quote.
 // Source: https://www.newenglandtravelplanner.com/outdoor-activities/new-england-skiing/distances-from-boston.html
 // Bousquet: https://snowway.app/ski-resorts-near/boston (Logan-area road estimate).
-// Powder Ridge: https://megapass.info/from/boston/ (193 km rounded to 120 miles).
+// Powder Ridge and Pico: https://megapass.info/from/boston/ (metric to road miles).
 const miles = {
+  attitash: 146,
   "berkshire-east": 112,
+  "black-mountain-nh": 151,
   "blue-hills": 16,
   "bousquet-mountain": 138,
   "bretton-woods": 158,
+  bromley: 147,
   "cannon-mountain": 141,
+  catamount: 144,
   cranmore: 138,
   "crotched-mountain": 78,
   "dartmouth-skiway": 136,
   "granite-gorge": 110,
   gunstock: 110,
+  "jay-peak": 231,
+  "jiminy-peak": 154,
+  killington: 161,
   "king-pine": 122,
   "loon-mountain": 133,
   "lost-valley": 140,
+  "magic-mountain": 139,
   mcintyre: 55,
+  "mohawk-mountain": 140,
+  "mount-abram": 169,
+  "mount-snow": 129,
   "mount-southington": 121,
   "mount-sunapee": 102,
   "nashoba-valley": 37,
+  okemo: 165,
   "otis-ridge": 117,
   "pats-peak": 81,
+  "pico-mountain": 162,
   "pleasant-mountain": 139,
   "powder-ridge": 120,
   "ragged-mountain": 99,
@@ -30,16 +43,22 @@ const miles = {
   "ski-butternut": 137,
   "ski-sundown": 125,
   "ski-ward": 36,
+  "smugglers-notch": 231,
+  stowe: 206,
+  stratton: 141,
+  sugarbush: 189,
+  sugarloaf: 219,
+  "sunday-river": 177,
   "tenney-mountain": 117,
   "wachusett-mountain": 54,
   "waterville-valley": 129,
   "whaleback-mountain": 120,
+  wildcat: 158,
   "yawgoo-valley": 75
 };
 
-// Only list routes that come in strictly under two hours in the Boston Common
-// reference above. These are typical one-way planning times, not live ETAs.
-const shortDriveMinutes = {
+// Approximate one-way drive estimates in light traffic, not live ETAs.
+const driveMinutes = {
   "blue-hills": 30,
   "nashoba-valley": 43,
   "ski-bradford": 45,
@@ -54,7 +73,46 @@ const shortDriveMinutes = {
   "ragged-mountain": 112,
   gunstock: 114,
   "tenney-mountain": 114,
-  "mount-southington": 118
+  "mount-southington": 118,
+  "whaleback-mountain": 120,
+  "waterville-valley": 125,
+  "loon-mountain": 128,
+  "otis-ridge": 129,
+  "king-pine": 130,
+  "cannon-mountain": 130,
+  "ski-sundown": 132,
+  "powder-ridge": 125,
+  "bousquet-mountain": 130,
+  "berkshire-east": 137,
+  "ski-butternut": 138,
+  "lost-valley": 138,
+  "dartmouth-skiway": 140,
+  "saskadena-six": 142,
+  "bretton-woods": 150,
+  "jiminy-peak": 151,
+  catamount: 154,
+  cranmore: 158,
+  "mount-snow": 160,
+  "pleasant-mountain": 161,
+  okemo: 162,
+  "mohawk-mountain": 163,
+  "pico-mountain": 165,
+  attitash: 172,
+  "magic-mountain": 172,
+  killington: 172,
+  stratton: 173,
+  bromley: 180,
+  "black-mountain-nh": 183,
+  "mount-abram": 185,
+  sugarbush: 185,
+  wildcat: 189,
+  "sunday-river": 193,
+  stowe: 199,
+  "jay-peak": 219,
+  "smugglers-notch": 222,
+  sugarloaf: 239
 };
 
-module.exports = { miles, shortDriveMinutes };
+const shortDriveMinutes = Object.fromEntries(Object.entries(driveMinutes).filter(([, minutes]) => minutes < 120));
+
+module.exports = { miles, driveMinutes, shortDriveMinutes };

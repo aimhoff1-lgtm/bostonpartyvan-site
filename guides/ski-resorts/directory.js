@@ -1,7 +1,14 @@
 (() => {
   const list = document.querySelector("[data-resort-list]");
   const options = document.querySelector("[data-resort-sort]");
-  if (!list || !options) return;
+  const timeSelect = document.querySelector("[data-resort-time]");
+  const listFilters = document.querySelector("[data-resort-filters]");
+  const count = document.querySelector("[data-resort-count]");
+  const mapCount = document.querySelector("[data-map-count]");
+  if (!list || !options || !timeSelect || !listFilters || !count) return;
+
+  const mapTimes = Array.from(document.querySelectorAll('input[name="map-drive-time"]'));
+  let applyMapFilter = () => {};
 
   const resorts = Array.from(list.children, (row, order) => ({
     row,
@@ -9,9 +16,10 @@
     name: row.querySelector("h3 a").textContent,
     link: row.querySelector("h3 a").href,
     miles: Number(row.dataset.miles),
+    minutes: Number(row.dataset.driveMinutes),
     coordinates: [Number(row.dataset.latitude), Number(row.dataset.longitude)],
     location: row.querySelector("[data-resort-town]").textContent.trim(),
-    shortDrive: row.querySelector("[data-short-drive]") !== null
+    driveTime: row.querySelector("[data-drive-time]").textContent.trim()
   }));
 
   function sortResorts() {
@@ -23,8 +31,26 @@
   }
 
   options.addEventListener("change", sortResorts);
-  options.hidden = false;
   sortResorts();
+
+  function filterResorts(value) {
+    const visible = [];
+    const limit = value === "all" ? Infinity : Number(value);
+    for (const resort of resorts) {
+      resort.row.hidden = resort.minutes >= limit;
+      if (!resort.row.hidden) visible.push(resort);
+    }
+    timeSelect.value = value;
+    for (const input of mapTimes) input.checked = input.value === value;
+    count.textContent = `Showing ${visible.length} of ${resorts.length} resorts`;
+    if (mapCount) mapCount.textContent = count.textContent;
+    applyMapFilter(visible);
+  }
+
+  for (const input of mapTimes) input.addEventListener("change", () => filterResorts(input.value));
+  timeSelect.addEventListener("change", () => filterResorts(timeSelect.value));
+  listFilters.hidden = false;
+  filterResorts(timeSelect.value);
 
   const L = window.L;
   const section = document.querySelector("[data-ski-map-section]");
@@ -90,6 +116,7 @@
       }
     });
     const icon = L.divIcon({ className: "ski-map-pin", html: '<span aria-hidden="true"></span>', iconSize: [24, 24] });
+    const markers = new Map();
     let keyboardInput = false;
     element.addEventListener("keydown", () => { keyboardInput = true; });
     element.addEventListener("pointerdown", () => { keyboardInput = false; });
@@ -100,7 +127,7 @@
       const name = document.createElement("h3");
       name.textContent = resort.name;
       const distance = document.createElement("p");
-      distance.textContent = `${resort.location} · About ${resort.miles} mi from Boston${resort.shortDrive ? " · Typically under 2 hr" : ""}`;
+      distance.textContent = `${resort.location} · About ${resort.miles} mi · ${resort.driveTime} from Boston`;
       const guide = document.createElement("a");
       guide.href = resort.link;
       guide.className = "ski-map-guide-link";
@@ -121,20 +148,21 @@
       marker.on("popupopen", () => {
         if (keyboardInput) requestAnimationFrame(() => guide.focus({ preventScroll: true }));
       });
-      pins.addLayer(marker);
+      markers.set(resort, marker);
     }
-    const bounds = L.latLngBounds([boston, ...resorts.map((resort) => resort.coordinates)]);
-    const showAll = () => {
-      map.closePopup();
-      map.fitBounds(bounds, { padding: [12, 22], maxZoom: 8, animate: false });
-    };
-    showAll();
     pins.addTo(map);
-    reset.addEventListener("click", () => {
+    applyMapFilter = (visible) => {
       map.stop();
-      showAll();
-    });
+      map.closePopup();
+      pins.clearLayers();
+      const bounds = L.latLngBounds([boston, ...visible.map((resort) => resort.coordinates)]);
+      map.fitBounds(bounds, { padding: [12, 22], maxZoom: 9, animate: false });
+      pins.addLayers(visible.map((resort) => markers.get(resort)));
+    };
+    filterResorts(timeSelect.value);
+    reset.addEventListener("click", () => filterResorts("all"));
   } catch (error) {
+    applyMapFilter = () => {};
     map?.remove();
     section.hidden = true;
     console.warn("Could not show the ski resort map", error);

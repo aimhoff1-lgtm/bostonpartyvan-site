@@ -82,6 +82,43 @@
   max-width: 100%;
 }
 
+.ski-resorts .ski-drive-filter {
+  margin-bottom: 0.8rem;
+}
+
+.ski-resorts .ski-drive-filter legend {
+  margin-bottom: 0.4rem;
+  font-weight: 700;
+}
+
+.ski-resorts .ski-drive-filter .resort-sort-options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ski-resorts .ski-drive-filter label span {
+  height: 100%;
+  padding-inline: 0.4rem;
+}
+
+.ski-resorts .resort-filters:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+}
+
+.ski-resorts .resort-filters label {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.ski-resorts .resort-filters select {
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+}
+
 .ski-resorts .resort-sort label {
   position: relative;
   color: var(--text-soft);
