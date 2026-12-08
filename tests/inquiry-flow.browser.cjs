@@ -224,6 +224,7 @@ async function main() {
 
       await visit(origin + "/guides/boston-ski-trip-transportation/");
       await page.getByRole("link", { name: "Browse ski mountains from Boston" }).click();
+      await page.waitForLoadState("load");
       const resortDirectory = page.locator(".resort-list");
       assert.equal(await resortDirectory.locator("li").count(), 32);
       assert.equal(await resortDirectory.locator("[data-short-drive]").count(), 15);
@@ -262,6 +263,7 @@ async function main() {
       await page.waitForURL((url) => canonicalPath(url.pathname) === canonicalPath(expectedPath));
       await page.goBack();
       await resortDirectory.getByRole("link", { name: "Mount Sunapee", exact: true }).click();
+      await page.waitForLoadState("load");
       assert.equal(await page.locator("h1").textContent(), "Boston to Mount Sunapee Ski Transportation");
       await noOverflow();
       await page.screenshot({ path: path.join(output, `${prefix}mount-sunapee-${viewport.width}.png`), animations: "disabled" });
