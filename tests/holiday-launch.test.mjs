@@ -69,23 +69,25 @@ test("golf, Cape Cod, and island trips appear at the end of the trip menu", () =
   assert.deepEqual(packages.slice(-3), ["golf", "cape", "island-ferry"]);
 });
 
-test("both forms and both winter cards offer Holiday Party and Ski Trip", () => {
+test("both forms and both winter estimate links offer Holiday Party and Ski Trip", () => {
   const winterSection = html.match(/<section id="winter"[\s\S]*?<\/section>/)?.[0];
   for (const [value, label] of [["holiday", "Holiday Party"], ["ski", "Ski Trip"]]) {
     for (const field of ["tripType", "eventType"]) {
       const select = html.match(new RegExp(`<select name="${field}"[^>]*>[\\s\\S]*?</select>`))?.[0];
       assert.ok(select?.includes(`<option value="${value}">${label}</option>`), field);
     }
-    assert.ok(winterSection?.includes(`href="#quote" data-quote-trip="${value}"`));
     assert.ok(winterSection?.includes(`href="#pricing" data-estimate-trip="${value}"`));
   }
+  assert.ok(winterSection?.includes('href="#quote" data-quote-trip="holiday"'));
 });
 
 test("the ski card and ski guide link to the resort directory", async () => {
   const skiGuide = await readFile(new URL("guides/boston-ski-trip-transportation/index.html", root), "utf8");
-  const skiCard = html.match(/<h3>Ski trips<\/h3>[\s\S]*?<\/article>/)?.[0];
+  const skiCard = html.match(/<h3><a[^>]*>Ski trips<\/a><\/h3>[\s\S]*?<\/article>/)?.[0];
   assert.ok(skiCard);
-  assert.match(skiCard, /href="guides\/ski-resorts\/index\.html"/);
+  assert.match(skiCard, /href="guides\/ski-resorts\/index\.html">Ski trips<\/a>/);
+  assert.match(skiCard, /href="guides\/ski-resorts\/index\.html">Plan your ski trip<\/a>/);
+  assert.doesNotMatch(skiCard, /Browse ski mountains/);
   assert.match(skiGuide, /<section class="section" id="mountains">/);
   for (const mountain of ["Wachusett", "Gunstock", "Loon", "Waterville Valley"]) {
     assert.ok(skiCard.includes(mountain));
@@ -93,6 +95,12 @@ test("the ski card and ski guide link to the resort directory", async () => {
   assert.match(skiGuide, /href="\.\.\/ski-resorts\/index\.html"/);
   assert.match(skiGuide, /Leave the car keys at home/);
   assert.match(skiGuide, /<h2>Stay for apr\u00e8s-ski<\/h2>/);
+});
+
+test("the estimate result uses the inquiry invitation and links to the existing form", () => {
+  assert.match(html, /data-estimate-inquiry hidden>\s*Everything looking good\?/);
+  assert.match(html, /href="#quote" data-quote-service>Fill out our inquiry form<\/a>/);
+  assert.doesNotMatch(html, /Build a detailed quote/);
 });
 
 test("homepage structured data remains valid", () => {

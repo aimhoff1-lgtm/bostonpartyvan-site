@@ -165,11 +165,15 @@ async function main() {
           assert.equal(await estimateType.inputValue(), trip);
           await calculate.click();
           assert.match(await page.locator("#estimateResult .estimate-price").textContent(), /\$[\d,]+ - \$[\d,]+/);
+          assert.match(await page.locator("[data-estimate-inquiry]").textContent(), /Everything looking good\?/);
+          assert.equal(await estimateQuote.textContent(), "Fill out our inquiry form");
           await estimateQuote.click();
           assert.equal(await quoteType.inputValue(), trip);
-          await quoteType.selectOption("other");
-          await page.locator(`#winter [data-quote-trip="${trip}"]`).click();
-          assert.equal(await quoteType.inputValue(), trip);
+          if (trip === "holiday") {
+            await quoteType.selectOption("other");
+            await page.locator('#winter [data-quote-trip="holiday"]').click();
+            assert.equal(await quoteType.inputValue(), trip);
+          }
         }
         await page.locator('#estimateForm [name="multiDay"]').check();
         await calculate.click();
@@ -222,8 +226,11 @@ async function main() {
         console.log("Winter card links, estimate-to-quote handoff, and guide estimate checked");
       }
 
-      await visit(origin + "/guides/boston-ski-trip-transportation/");
-      await page.getByRole("link", { name: "Browse ski mountains from Boston" }).click();
+      await visit(origin + "/?check=ski-links#winter");
+      await page.getByRole("heading", { name: "Ski trips", exact: true }).getByRole("link").click();
+      await page.waitForURL(/\/guides\/ski-resorts\/(?:index\.html)?$/);
+      await page.goBack();
+      await page.getByRole("link", { name: "Plan your ski trip", exact: true }).click();
       await page.waitForLoadState("load");
       const resortDirectory = page.locator(".resort-list");
       assert.equal(await resortDirectory.locator("li").count(), 32);

@@ -313,6 +313,7 @@ a {
 .winter-trip:first-child > img { object-position: center 35%; }
 .winter-trip-body { display: flex; flex-direction: column; align-items: flex-start; flex: 1; padding: 1.35rem; }
 .winter-trip h3 { font-size: 1.65rem; letter-spacing: 0; margin-bottom: 0.7rem; }
+.winter-trip-title-link { text-decoration-color: var(--accent-cool); text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
 .winter-trip p { color: var(--text-soft); font-size: 0.95rem; line-height: 1.5; }
 .winter-trip .winter-kicker { color: var(--accent-gold); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0.45rem; }
 .winter-trip:nth-child(2) .winter-kicker { color: var(--accent-cool); }
@@ -1578,9 +1579,12 @@ textarea:focus {
   line-height: 1.5;
 }
 
+.estimate-inquiry {
+  margin: 0.85rem 0 0;
+  line-height: 1.5;
+}
+
 .estimate-quote-link {
-  display: inline-flex;
-  margin-top: 0.85rem;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }

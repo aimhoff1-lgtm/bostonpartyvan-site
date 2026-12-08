@@ -731,6 +731,7 @@ function suggestedDriveShare(data, mappedMinutes) {
 if (estimateForm && estimateResult) {
   const tripTypeInput = estimateForm.querySelector('[name="tripType"]');
   const quoteLink = estimateResult.querySelector(".estimate-quote-link");
+  const estimateInquiry = quoteLink?.closest("[data-estimate-inquiry]") || quoteLink;
   const hoursInput = estimateForm.querySelector('[name="hours"]');
   const hoursLabel = estimateForm.querySelector("[data-estimate-hours-label]");
   const hourSteps = estimateForm.querySelectorAll("[data-hour-step]");
@@ -1039,7 +1040,7 @@ if (estimateForm && estimateResult) {
 
   tripTypeInput?.addEventListener("change", () => {
     if (quoteLink && Object.hasOwn(WINTER_TRIP_LABELS, quoteLink.dataset.quoteEventType)) {
-      quoteLink.hidden = true;
+      estimateInquiry.hidden = true;
       delete quoteLink.dataset.quoteEventType;
     }
     if (tripTypeInput.value === "airport") {
@@ -1145,7 +1146,7 @@ if (estimateForm && estimateResult) {
         estimateResult.querySelector("#estimateBreakdown").textContent = "Check your hours, mileage, and any optional stop times to update the estimate.";
         estimateResult.querySelector(".estimate-note").textContent = "";
         estimateResult.querySelector("[data-estimate-guest-cap]").hidden = true;
-        if (quoteLink) quoteLink.hidden = true;
+        if (estimateInquiry) estimateInquiry.hidden = true;
       }
     }
   }
@@ -1242,7 +1243,7 @@ if (estimateForm && estimateResult) {
       } else {
         delete quoteLink.dataset.quoteEventType;
       }
-      quoteLink.hidden = false;
+      estimateInquiry.hidden = false;
       if (!track) return;
       trackGa4Event("estimate_calculated", {
         trip_type: analyticsTripType,
@@ -1287,7 +1288,7 @@ if (estimateForm && estimateResult) {
       if (guestCap) guestCap.hidden = false;
       quoteLink.dataset.quoteService = isMultiDay ? "multi_day" : "";
       quoteLink.dataset.quoteEventType = "shuttlehire";
-      quoteLink.hidden = false;
+      estimateInquiry.hidden = false;
       showEstimateSpecial({
         label: shuttleDiscountRate ? "Multi-hour shuttle discount" : "Shuttle service base rate",
         title: shuttleDiscountRate
@@ -1374,7 +1375,7 @@ if (estimateForm && estimateResult) {
         delete quoteLink.dataset.quoteService;
         delete quoteLink.dataset.quoteEventType;
       }
-      quoteLink.hidden = !(isWinterTrip || hasRoute);
+      estimateInquiry.hidden = !(isWinterTrip || hasRoute);
     }
 
     if (qualifiesForSportsDropoff) {
