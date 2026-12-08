@@ -43,7 +43,7 @@ const pages = [
     title: "Boston Ski & Snowboard Trip Transportation",
     heading: "Ski & snowboard trips from Boston",
     short: "Ski & snowboard trips",
-    description: "Private ski and snowboard transportation from Boston for up to 14 passengers. New England mountain trips with a dedicated driver and room for skis and winter gear.",
+    description: "Private Boston ski trips for up to 14. Ride to Wachusett, Gunstock, Loon, or Waterville Valley with room for skis and optional apr\u00e8s-ski stops.",
     intro: "Bring the group and the gear. Private Boston-to-mountain transportation with 14 passenger seats, a dedicated driver, and plenty of space for skis and winter bags.",
     sections: [
       { title: "A private ski-day ride from Boston", paragraphs: [
@@ -54,12 +54,25 @@ const pages = [
         "There is plenty of room for skis, snowboards, boots, helmets, and winter bags. The van has 14 passenger seats plus a separate driver seat, with space to plan the load around your group.",
         "Include your passenger count, number of skis or boards, and any overnight luggage in your inquiry. That lets us confirm the full seating and equipment arrangement before the trip, especially when everyone is bringing both sports equipment and weekend bags."
       ] },
-      { title: "New England mountain routes", paragraphs: [
-        "Request transportation from Boston to your chosen Massachusetts, New Hampshire, or Vermont mountain. Examples include Wachusett Mountain in Princeton, Massachusetts, and Loon Mountain in Lincoln, New Hampshire. Longer mountain journeys and overnight returns receive an itinerary-specific quote.",
-        "Tell us your preferred arrival time rather than assuming a fixed driving time. Winter roads, traffic, loading, resort access, and weather all affect the plan. Mountain operating dates, lift tickets, rentals, and lessons must be confirmed directly with the resort. Transportation does not include resort admission."
-      ], links: [["Wachusett Mountain operating information", "https://www.wachusett.com/"], ["Loon Mountain operating information", "https://www.loonmtn.com/"]] },
+      { id: "mountains", title: "Where to ski from Boston", paragraphs: [
+        "Start with one of these mountains, or request a different resort in Massachusetts, New Hampshire, or Vermont. Tell us when you want to arrive; we'll plan your pickup and return around the route, weather, and your group's schedule."
+      ], items: [
+        "Wachusett Mountain, Princeton, MA: a Massachusetts day trip with a stop at the Coppertop Lounge or dinner at the base lodge.",
+        "Gunstock Mountain Resort, Gilford, NH: a Lakes Region ski day with time to unwind at the Powder Keg Pub in the Historic Lodge.",
+        "Loon Mountain, Lincoln, NH: a White Mountains ski day with apr\u00e8s at the Paul Bunyan Room or dinner in Lincoln before the ride home.",
+        "Waterville Valley Resort, Waterville Valley, NH: a day on the slopes or a weekend away, with apr\u00e8s at the Freestyle Lounge or dinner in the village."
+      ], links: [
+        ["Wachusett dining", "https://www.wachusett.com/the-mountain/resort-services/food-beverage/"],
+        ["Gunstock dining", "https://www.gunstock.com/winter/dining/"],
+        ["Loon dining", "https://www.loonmtn.com/dining"],
+        ["Waterville Valley dining", "https://www.waterville.com/mountain-dining"]
+      ] },
+      { title: "Stay for apr\u00e8s-ski", paragraphs: [
+        "The day doesn't have to end at last chair. Plan time for a lodge hangout, a casual bite, or a group dinner on the way home. Pick your meetup and return time, and your driver will take it from there.",
+        "Your quote covers transportation, including the stops you request. Lift tickets, rentals, lessons, food, and reservations are separate. Check the resort's operating schedule and dining hours for your date."
+      ] },
       { title: "From early pickup to the return ride", items: [
-        "One agreed pickup hub or a planned local pickup loop", "Time to load skis, boards, boots, and bags before departure", "A resort drop-off coordinated around your tickets or lesson time", "A planned return meeting point and departure time", "Optional meal or apres-ski stops included in the quoted itinerary"
+        "One agreed pickup hub or a planned local pickup loop", "Time to load skis, boards, boots, and bags before departure", "A resort drop-off coordinated around your tickets or lesson time", "A planned return meeting point and departure time"
       ], paragraphs: ["For a multi-day ski weekend, send the service end date, lodging location, passenger and bag counts, and all required driving windows. We do not accept itineraries that overlap December 25, 2026 through January 4, 2027. Trips outside those dates can be requested now."] }
     ],
     faqs: [
@@ -67,6 +80,7 @@ const pages = [
       ["Is this a shared ski bus?", "No. This is private Sprinter transportation for your group, with up to 14 passenger seats plus your driver. Your pickup, mountain, and return timing are planned around your itinerary."],
       ["Can you take us to New Hampshire or Vermont?", "Yes, we consider custom New England mountain routes. Share the resort, pickup area, timing, and any overnight plans for an itinerary-specific quote."],
       ["Are lift tickets and rentals included?", "No. Lift tickets, resort admission, rentals, and lessons are separate. Confirm your arrangements and the mountain's operating dates directly with the resort."],
+      ["Can we stay for apr\u00e8s-ski or stop for dinner?", "Yes. Tell us where you want to stop and how long you want to stay so we can include it in your transportation quote. Meals and reservations are separate."],
       ["Can we book a ski trip during the holiday closure?", "No. Trips and multi-day service overlapping December 25, 2026 through January 4, 2027 are unavailable. You can request dates before or after that period."],
       ["What happens if winter weather affects the route?", "Share your schedule and resort details when requesting a quote. Route feasibility and weather-related arrangements are reviewed for your trip; we do not promise travel through unsafe conditions."]
     ]

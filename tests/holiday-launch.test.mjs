@@ -81,6 +81,19 @@ test("both forms and both winter cards offer Holiday Party and Ski Trip", () => 
   }
 });
 
+test("the ski card links to the featured mountains and after-ski options", async () => {
+  const skiGuide = await readFile(new URL("guides/boston-ski-trip-transportation/index.html", root), "utf8");
+  const skiCard = html.match(/<h3>Ski trips<\/h3>[\s\S]*?<\/article>/)?.[0];
+  assert.ok(skiCard);
+  assert.match(skiCard, /href="guides\/boston-ski-trip-transportation\/#mountains"/);
+  assert.match(skiGuide, /<section class="section" id="mountains">/);
+  for (const mountain of ["Wachusett", "Gunstock", "Loon", "Waterville Valley"]) {
+    assert.ok(skiCard.includes(mountain));
+    assert.ok(skiGuide.includes(mountain));
+  }
+  assert.match(skiGuide, /<h2>Stay for apr\u00e8s-ski<\/h2>/);
+});
+
 test("homepage structured data remains valid", () => {
   for (const [, json] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
     assert.ok(JSON.parse(json));
