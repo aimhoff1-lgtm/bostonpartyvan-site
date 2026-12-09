@@ -179,6 +179,10 @@ a {
   display: none;
 }
 
+.mobile-contact {
+  display: none;
+}
+
 .main-nav {
   display: flex;
   align-items: center;
@@ -320,6 +324,44 @@ a {
   font-size: 1.85rem;
   font-weight: 800;
   color: var(--brand-sky);
+}
+
+.hero-contact {
+  margin-top: 1.1rem;
+}
+
+.hero-contact h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+
+.hero-contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.4rem;
+}
+
+.hero-contact-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--brand-sky);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-underline-offset: 0.22em;
+  overflow-wrap: anywhere;
+}
+
+.hero-contact-links svg {
+  flex: none;
+}
+
+.hero-contact-links a:hover {
+  color: #fff;
 }
 
 .hero-sub {
@@ -2718,6 +2760,92 @@ main > .reviews-section {
 
   .brand-lockup {
     width: 11.5rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .nav-wrap.has-mobile-contact {
+    gap: 0.45rem;
+  }
+
+  .has-mobile-contact .brand {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .has-mobile-contact .brand-lockup {
+    width: 100%;
+    max-width: 11.5rem;
+  }
+
+  .has-mobile-contact .menu-toggle {
+    flex: none;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .mobile-contact {
+    display: block;
+    flex: none;
+  }
+
+  .mobile-contact summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.45rem 0.65rem;
+    border-radius: 6px;
+    background: var(--brand-sky);
+    color: var(--brand-ink);
+    font-size: 0.85rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .mobile-contact summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-contact-panel {
+    position: absolute;
+    top: 102%;
+    right: max(12px, 4vw);
+    display: none;
+    width: min(18.5rem, 92vw);
+    padding: 0.45rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #0d2234;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .mobile-contact[open] .mobile-contact-panel {
+    display: grid;
+  }
+
+  .mobile-contact-panel a {
+    display: grid;
+    gap: 0.15rem;
+    min-height: 44px;
+    padding: 0.5rem 0.6rem;
+    border-radius: 4px;
+    color: var(--brand-sky);
+    line-height: 1.3;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-contact-panel a:is(:hover, :focus-visible) {
+    background: var(--panel-strong);
+  }
+
+  .mobile-contact-panel span {
+    color: var(--text-soft);
+    font-size: 0.8rem;
+  }
+
+  .hero-contact {
+    display: none;
   }
 }
 

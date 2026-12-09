@@ -405,20 +405,20 @@
       href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..900;1,900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=1.6.26-ski-badge" />
+    <link rel="stylesheet" href="style.css?v=1.6.27" />
     <link rel="stylesheet" href="assets/vendor/photoswipe-5.4.4/dist/photoswipe.css" />
     <link rel="stylesheet" href="assets/gallery-viewer.css?v=1.6.12" />
     <script defer src="assets/vendor/photoswipe-5.4.4/dist/umd/photoswipe.umd.min.js"></script>
     <script defer src="assets/gallery-viewer.js?v=1.6.12"></script>
   </head>
   <body>
-    <div class="version-tag" title="Site version">V1.6.26</div>
+    <div class="version-tag" title="Site version">V1.6.27</div>
 
     <header class="site-header">
       <div class="top-strip">
         <p><a class="seasonal-banner" href="#quote">Holiday parties and ski trips are booking now!</a></p>
       </div>
-      <div class="nav-wrap">
+      <div class="nav-wrap has-mobile-contact">
         <a class="brand" href="#home" aria-label="Boston Party Van home">
           <span class="brand-lockup">
             <img
@@ -430,6 +430,13 @@
             <span class="brand-wordmark">Boston Party Van</span>
           </span>
         </a>
+        <details class="mobile-contact">
+          <summary>Contact us!</summary>
+          <div class="mobile-contact-panel">
+            <a href="tel:+16175153702"><span>Call</span> <strong>(617) 515-3702</strong></a>
+            <a href="mailto:bostonpartyvan@gmail.com"><span>Email</span> <strong>bostonpartyvan@gmail.com</strong></a>
+          </div>
+        </details>
         <button class="menu-toggle" aria-label="Toggle menu">Menu</button>
         <nav class="main-nav">
           <a href="#services">Trip Menu</a>
@@ -467,6 +474,24 @@
             <a class="btn btn-primary" href="#quote">Request a Quote</a>
             <a class="btn btn-ghost" href="#fleet">See the Van</a>
           </div>
+          <section class="hero-contact" aria-labelledby="hero-contact-heading">
+            <h2 id="hero-contact-heading">Contact us directly!</h2>
+            <div class="hero-contact-links">
+              <a href="tel:+16175153702">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.69 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.33 1.85.56 2.81.69A2 2 0 0 1 22 16.92z" />
+                </svg>
+                <span>(617) 515-3702</span>
+              </a>
+              <a href="mailto:bostonpartyvan@gmail.com">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+                <span>bostonpartyvan@gmail.com</span>
+              </a>
+            </div>
+          </section>
         </div>
       </section>
 
@@ -2031,7 +2056,7 @@
 
     <script src="assets/vendor/sortablejs-1.15.6/Sortable.min.js"></script>
     <script src="assets/quote-pricing.js?v=1"></script>
-    <script src="script.js?v=1.6.26"></script>
+    <script src="script.js?v=1.6.27"></script>
     <script defer src="assets/maps-planner.js?v=1.6.24"></script>
   </body>
 </html>

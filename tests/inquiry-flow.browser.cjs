@@ -74,6 +74,53 @@ async function main() {
       assert.match(await page.locator(".hero").evaluate((el) => getComputedStyle(el).backgroundImage), /boston-skyline-river-dusk/);
       assert.match(await page.locator(".hero h1").evaluate((el) => getComputedStyle(el).fontFamily), /Archivo/);
       assert.equal(await page.locator(".hero h1").textContent(), "Boston Party Van");
+      const desktopContact = page.locator(".hero-contact");
+      const headerContact = page.locator(".mobile-contact");
+      const contactToggle = headerContact.locator("summary");
+      const menu = page.getByRole("button", { name: "Toggle menu" });
+      const contact = mobile ? headerContact : desktopContact;
+      const phone = contact.getByRole("link", { name: "(617) 515-3702" });
+      const email = contact.getByRole("link", { name: "bostonpartyvan@gmail.com" });
+      if (mobile) {
+        assert.equal(await desktopContact.isVisible(), false);
+        assert.ok(await contactToggle.isVisible());
+        assert.equal(await phone.isVisible(), false);
+        const logoBox = await page.locator(".site-header .brand").boundingBox();
+        const contactBox = await contactToggle.boundingBox();
+        const menuBox = await menu.boundingBox();
+        assert.ok(logoBox.x + logoBox.width <= contactBox.x && contactBox.x + contactBox.width <= menuBox.x);
+        assert.ok(contactBox.height >= 44);
+        await contactToggle.tap();
+      } else {
+        assert.equal(await headerContact.isVisible(), false);
+        assert.ok((await desktopContact.boundingBox()).y >= await page.locator(".hero-actions").first().evaluate(el => el.getBoundingClientRect().bottom));
+      }
+      assert.equal(await phone.getAttribute("href"), "tel:+16175153702");
+      assert.equal(await email.getAttribute("href"), "mailto:bostonpartyvan@gmail.com");
+      for (const link of [phone, email]) {
+        assert.ok(await link.evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          return rect.height >= 44 && rect.top >= 0 && rect.bottom <= innerHeight &&
+            el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+        }), "The direct contact link should be tappable without scrolling");
+      }
+      if (mobile) {
+        await page.screenshot({ path: path.join(output, `${prefix}mobile-contact-${viewport.width}.png`), animations: "disabled" });
+        await page.keyboard.press("Escape");
+        assert.equal(await phone.isVisible(), false);
+        assert.ok(await contactToggle.evaluate(el => el === document.activeElement));
+        await menu.tap();
+        await contactToggle.tap();
+        assert.equal(await menu.getAttribute("aria-expanded"), "false");
+        assert.ok(await phone.isVisible());
+        await page.locator(".hero h1").tap();
+        assert.equal(await phone.isVisible(), false);
+        await contactToggle.tap();
+        await menu.tap();
+        assert.equal(await phone.isVisible(), false);
+        assert.equal(await menu.getAttribute("aria-expanded"), "true");
+        await menu.tap();
+      }
       const skiBadge = page.getByRole("link", { name: "WE DO SKI TRIPS" });
       assert.ok(await skiBadge.evaluate(el => {
         const { top, right, bottom, left } = el.getBoundingClientRect();

@@ -190,6 +190,7 @@ if (siteHeader) {
 }
 
 if (menuToggle && mainNav) {
+  const mobileContact = siteHeader?.querySelector(".mobile-contact");
   if (!mainNav.id) mainNav.id = "mainNavigation";
   menuToggle.setAttribute("aria-controls", mainNav.id);
   const setMenuOpen = (open) => {
@@ -207,12 +208,19 @@ if (menuToggle && mainNav) {
     if (!clickedInside) {
       setMenuOpen(false);
     }
+    if (mobileContact?.open && !mobileContact.contains(event.target)) {
+      mobileContact.open = false;
+    }
   });
   mainNav.addEventListener("click", (event) => {
     if (event.target.closest("a")) setMenuOpen(false);
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && mainNav.classList.contains("open")) {
+    if (event.key !== "Escape") return;
+    if (mobileContact?.open) {
+      mobileContact.open = false;
+      mobileContact.querySelector("summary").focus();
+    } else if (mainNav.classList.contains("open")) {
       setMenuOpen(false);
       menuToggle.focus();
     }
