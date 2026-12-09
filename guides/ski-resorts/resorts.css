@@ -13,6 +13,14 @@
   overflow-wrap: break-word;
 }
 
+.ski-resorts .ski-directory-title {
+  max-width: none;
+}
+
+.ski-resorts .ski-directory-title > span {
+  white-space: nowrap;
+}
+
 .ski-resorts .resort-list {
   max-width: none;
   display: grid;
@@ -39,6 +47,83 @@
 
 .ski-resorts .resort-location {
   font-size: 0.875rem;
+}
+
+.ski-resorts .ski-trail-map {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  margin-top: 0.3rem;
+  font-size: 0.875rem;
+}
+
+.ski-resorts .ski-trail-map a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+.ski-resorts .ski-intro-details {
+  display: grid;
+  align-items: start;
+  gap: 0.55rem 1.5rem;
+  max-width: 58rem;
+}
+
+.ski-resorts .ski-intro-copy > :first-child {
+  margin-top: 0;
+}
+
+@media (min-width: 740px) {
+  .ski-resorts .ski-intro-details.has-resort-photo {
+    grid-template-columns: minmax(0, 1fr) 13.5rem;
+  }
+}
+
+.ski-resorts .ski-guide-photo {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  border-radius: 6px;
+}
+
+.ski-resorts .ski-intro-photo {
+  max-width: min(100%, 13.5rem);
+  max-height: 10rem;
+}
+
+.ski-resorts .ski-venue-photo {
+  margin-top: 0.7rem;
+  max-height: 14rem;
+}
+
+.ski-resorts .ski-photo-credits {
+  margin: 0.75rem 0;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ski-resorts .ski-photo-credits summary {
+  width: fit-content;
+  padding: 0.4rem 0;
+  cursor: pointer;
+}
+
+.ski-resorts .ski-photo-credits ul {
+  margin: 0.25rem 0;
+}
+
+.ski-resorts .section:not(.hero) .ski-media-credit,
+.ski-resorts .section:not(.hero) .ski-venue-gallery {
+  margin-top: 0.35rem;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .ski-resorts .ski-short-drive {

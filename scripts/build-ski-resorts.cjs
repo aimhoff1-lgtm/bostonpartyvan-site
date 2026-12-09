@@ -2,6 +2,8 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const resorts = require("./ski-resorts.cjs");
 const dining = require("./ski-resort-dining.cjs");
+const trailMaps = require("./ski-resort-trail-maps.cjs");
+const guidePhotos = require("./ski-guide-photos.json");
 const { miles: mileage, driveMinutes, shortDriveMinutes } = require("./ski-resort-mileage.cjs");
 const locations = require("../guides/ski-resorts/resort-locations.json");
 const outline = require("../guides/ski-resorts/new-england-outline.json");
@@ -20,6 +22,36 @@ const escape = (value) => String(value).replace(/[&"<>]/g, (char) => ({
 const link = (href, text, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${escape(href)}">${escape(text)}</a>`;
 const driveFilters = [[90, "Under 1.5 hr"], [150, "Under 2.5 hr"], [210, "Under 3.5 hr"], ["all", "All resorts"]];
 const driveTime = (minutes) => [Math.floor(minutes / 60) ? `${Math.floor(minutes / 60)} hr` : "", minutes % 60 ? `${minutes % 60} min` : ""].filter(Boolean).join(" ");
+
+const diningPhotos = {
+  "Woodstock Inn Brewery": "woodstock-inn-brewery",
+  "Stickney's Restaurant": "mount-washington-hotel"
+};
+
+const venueGalleries = {
+  "Pickle Barrel Nightclub": "https://www.picklebarrelnightclub.com/gallery-1",
+  "The Wobbly Barn": "https://www.wobblybarn.com/nightclub",
+  "The Alchemist Brewery": "https://alchemistbeer.com/",
+  "Matterhorn Ski Bar": "https://matterhornskibar.com/",
+  "ButtonBall Barn": "https://www.buttonballbarn.com/"
+};
+
+function guidePhoto(photo, base, className) {
+  if (!photo) return "";
+  return `<img class="ski-guide-photo ${className}" src="${base}assets/images/ski-guides/${escape(photo.file)}" alt="${escape(photo.alt)}" width="${photo.width}" height="${photo.height}" loading="lazy" decoding="async" />`;
+}
+
+function photoCredits(photos) {
+  const entries = photos.filter((photo) => photo && photo.license !== "CC0" && photo.license !== "Public domain");
+  if (!entries.length) return "";
+  return `
+      <details class="ski-photo-credits">
+        <summary>Photo credits</summary>
+        <ul>
+${entries.map((photo) => `          <li>${link(photo.source, photo.title.replace(/\.[^.]+$/, ""))} by ${escape(photo.creator)} &middot; ${link(photo.licenseUrl, photo.license)} &middot; Resized</li>`).join("\n")}
+        </ul>
+      </details>`;
+}
 
 const skiFormLink = (base, form, service, resort) => {
   const params = new URLSearchParams({ [form === "quote" ? "trip" : "estimate"]: "ski", service });
@@ -99,7 +131,7 @@ function directory() {
         </li>`;
   }).join("\n");
   return page({
-    base: "../../", title, description, url: directoryUrl, css: "resorts.css?v=drive-time",
+    base: "../../", title, description, url: directoryUrl, css: "resorts.css?v=directory-headline",
     styles: ["vendor/leaflet.css", "vendor/MarkerCluster.css"],
     scripts: ["vendor/leaflet.js", "vendor/leaflet.markercluster.js", "directory.js?v=drive-time"],
     graph: [
@@ -111,9 +143,9 @@ function directory() {
     ],
     content: `    <section class="section winter-guide-intro">
       <nav class="ski-breadcrumbs" aria-label="Breadcrumb">${link("../boston-ski-trip-transportation/index.html", "Boston ski trips")} <span aria-hidden="true">/</span> <span aria-current="page">Ski resort directory</span></nav>
-      <h1>Ski resorts near Boston</h1>
-      <p>All ${resorts.length} mountains below are available as private ski day trips from Boston, subject to availability. Ride up together, ski or snowboard, and stay for apr&egrave;s before returning the same day. There's room for up to 14 guests and their gear.</p>
-      <p>Drive times are one-way planning estimates from Boston Common in light traffic. Longer routes are eligible for day trips, but an overnight gives you more time on the mountain. Snow, traffic and your pickup can change the drive.</p>
+      <h1 class="ski-directory-title">Pick your mountain. <span>We&rsquo;ll drive.</span></h1>
+      <p>From Boston to chairlift, stay for apr&egrave;s, and leave the keys at home. Our private Mercedes Sprinter takes up to 14 from Boston to the slopes and back, with room for everyone&rsquo;s skis, boards, and bags.</p>
+      <p>Browse any mountain for a day trip, or pack overnight bags and let Boston Party Van be your ride for an unforgettable weekend.</p>
       <div class="hero-actions">${link(skiFormLink("../../", "quote", "day-trip"), "Request a ski day-trip quote", "btn btn-primary")}${link(skiFormLink("../../", "pricing", "day-trip"), "Estimate a day trip", "btn btn-ghost")}${link("#overnight-ski-service", "Overnight service", "btn btn-ghost")}</div>
     </section>
     <section class="section ski-map-section" data-ski-map-section hidden aria-labelledby="ski-map-title">
@@ -170,14 +202,23 @@ function route(resort) {
   const shortDrive = shortDriveMinutes[resort.slug];
   const description = `Private ski day trips from Boston to ${destination} for up to 14 guests${shortDrive ? ", typically under two hours away" : ""}. Ask about overnight rides and weekend van service.`;
   const spots = dining[resort.slug];
+  const trailMap = trailMaps[resort.slug];
+  const mountainPhoto = guidePhotos[resort.slug];
+  const resortPhoto = guidePhoto(mountainPhoto, base, "ski-intro-photo");
+  if (!trailMap) throw new Error(`Missing trail map link for ${resort.slug}`);
   if (!spots?.length) throw new Error(`Missing apr\u00e8s-ski picks for ${resort.slug}`);
-  const apres = spots.map((spot) => `        <li>
+  const venues = spots.map((spot) => ({ ...spot, photo: guidePhotos[diningPhotos[spot.name]] }));
+  const apres = venues.map((spot) => {
+    const venuePhoto = guidePhoto(spot.photo, base, "ski-venue-photo");
+    const venueGallery = venueGalleries[spot.name];
+    return `        <li>
           <h4>${link(spot.url, spot.name)}</h4>
           <p class="resort-location">${escape(spot.location)}</p>
-          <p>${escape(spot.notes)}</p>
-        </li>`).join("\n");
+          <p>${escape(spot.notes)}</p>${venuePhoto ? `\n          ${venuePhoto}` : ""}${venueGallery ? `\n          <p class="ski-venue-gallery">${link(venueGallery, "Photos from the venue")}</p>` : ""}
+        </li>`;
+  }).join("\n");
   return page({
-    base, title, description, url, css: "../resorts.css",
+    base, title, description, url, css: "../resorts.css?v=photo-credits",
     graph: [
       { "@type": "WebPage", url, name: title, description, mainEntity: { "@id": `${url}#service` },
         about: { "@type": "Place", name: resort.name, url: resort.resort } },
@@ -190,9 +231,14 @@ function route(resort) {
       <nav class="ski-breadcrumbs" aria-label="Breadcrumb">${link("../index.html", "Ski resort directory")} <span aria-hidden="true">/</span> <span aria-current="page">${escape(resort.name)}</span></nav>
       <p class="eyebrow">${escape(resort.town)}${shortDrive ? " &middot; Under 2 hr from Boston" : resort.edge ? " &middot; Longer day trip" : ""}</p>
       <h1>${escape(heading)}</h1>
-      <p class="resort-experience">${escape(resort.experience)}</p>
-      <p class="resort-location">About ${mileage[resort.slug]} mi &middot; ${driveTime(driveMinutes[resort.slug])} from Boston Common in light traffic${driveMinutes[resort.slug] >= 210 ? " &middot; Overnight recommended" : ""}</p>
-      <div class="hero-actions">${link(skiFormLink(base, "quote", "day-trip", resort), "Request a day-trip quote", "btn btn-primary")}${link(skiFormLink(base, "pricing", "day-trip", resort), "Estimate a day trip", "btn btn-ghost")}${link("#overnight-ski-service", "Overnight options", "btn btn-ghost")}</div>
+      <div class="ski-intro-details${resortPhoto ? " has-resort-photo" : ""}">
+        <div class="ski-intro-copy">
+          <p class="resort-experience">${escape(resort.experience)}</p>
+          <p class="resort-location">About ${mileage[resort.slug]} mi &middot; ${driveTime(driveMinutes[resort.slug])} from Boston Common in light traffic${driveMinutes[resort.slug] >= 210 ? " &middot; Overnight recommended" : ""}</p>
+          <div class="hero-actions">${link(skiFormLink(base, "quote", "day-trip", resort), "Request a day-trip quote", "btn btn-primary")}${link(skiFormLink(base, "pricing", "day-trip", resort), "Estimate a day trip", "btn btn-ghost")}${link("#overnight-ski-service", "Overnight options", "btn btn-ghost")}</div>
+          <div class="ski-trail-map">${link(trailMap.url, trailMap.source === "resort" ? "Official trail map" : "Trail map archive")}${trailMap.source === "archive" ? ` ${link(resort.resort, "Resort website")}` : ""}</div>${trailMap.source === "archive" ? '\n          <p class="ski-media-credit">SkiMap.org archives may not reflect current terrain or lifts.</p>' : ""}
+        </div>${resortPhoto ? `\n        ${resortPhoto}` : ""}
+      </div>
     </section>
     <section class="section">
       <h2>${escape(resort.finish)}</h2>
@@ -220,7 +266,7 @@ ${apres}
       <p>${escape(resort.groups)}</p>
       <p>${link(resort.booking, resort.channel)}</p>
       <p>Lift tickets, rentals and lessons are booked separately through the resort. ${link(resort.resort, "Resort visitor information")}</p>
-      <p>${link("../index.html", "Compare more ski resorts near Boston")}</p>
+      <p>${link("../index.html", "Compare more ski resorts near Boston")}</p>${photoCredits([mountainPhoto, ...venues.map((spot) => spot.photo)])}
     </section>`
   });
 }

@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 import resorts from "../scripts/ski-resorts.cjs";
 import dining from "../scripts/ski-resort-dining.cjs";
 import mileageData from "../scripts/ski-resort-mileage.cjs";
+import trailMaps from "../scripts/ski-resort-trail-maps.cjs";
+import photos from "../scripts/ski-guide-photos.json" with { type: "json" };
 
 const { miles: mileage, driveMinutes, shortDriveMinutes } = mileageData;
 
@@ -19,6 +21,7 @@ test("resort directory links, schema, and sitemap agree in alphabetical order", 
   const slugs = resorts.map((resort) => resort.slug);
   const urls = slugs.map((slug) => `${site}/guides/ski-resorts/${slug}/`);
   assert.deepEqual(names, names.toSorted((a, b) => a.localeCompare(b, "en")));
+  assert.match(directory, /<h1 class="ski-directory-title">Pick your mountain\. <span>We&rsquo;ll drive\.<\/span><\/h1>/);
   assert.equal(slugs.length, new Set(slugs).size);
   assert.deepEqual([...directory.matchAll(/<h3><a href="\.\/([^"]+)\/index\.html">/g)].map((m) => m[1]), slugs);
   assert.deepEqual(graph(directory).find((node) => node["@type"] === "ItemList").itemListElement.map((item) => item.url), urls);
@@ -36,7 +39,7 @@ test("all directory entries have a sortable road distance and a licensed resort 
   assert.match(directory, /id="ski-map-outline"/);
   assert.match(directory, /value="alphabetical" checked/);
   assert.match(directory, /value="distance"/);
-  assert.ok(directory.includes(`All ${resorts.length} mountains below are available as private ski day trips`));
+  assert.match(directory, /Browse any mountain for a day trip, or pack overnight bags and let Boston Party Van be your ride/);
   assert.equal((directory.match(/data-short-drive>/g) || []).length, Object.keys(shortDriveMinutes).length);
   assert.ok(Object.values(shortDriveMinutes).every((minutes) => minutes > 0 && minutes < 120));
   assert.equal(shortDriveMinutes["whaleback-mountain"], undefined);
@@ -112,5 +115,53 @@ test("every resort page links two or three distinct après-ski picks with locati
     assert.deepEqual(links, picks.map((spot) => spot.url.replaceAll("&", "&amp;")), resort.slug);
     for (const spot of picks) assert.equal(new URL(spot.url).protocol, "https:", spot.name);
     assert.ok(page.indexOf('id="apres-ski"') < page.indexOf('id="resort-details"'), resort.slug);
+  }
+});
+
+test("every mountain links directly to its official map or a clearly labeled archive", async () => {
+  assert.deepEqual(Object.keys(trailMaps).sort(), resorts.map((r) => r.slug).sort());
+  for (const resort of resorts) {
+    const page = await read(`guides/ski-resorts/${resort.slug}/index.html`);
+    const map = trailMaps[resort.slug];
+    const source = new URL(map.url);
+    const media = page.match(/<section class="section winter-guide-intro"[\s\S]*?<\/section>/)?.[0];
+    assert.ok(media?.includes(`href="${map.url.replaceAll("&", "&amp;")}"`), resort.slug);
+    assert.doesNotMatch(media, /<h2\b|ski-mountain-media/);
+    assert.equal(source.protocol, "https:");
+    if (map.source === "archive") {
+      assert.equal(source.hostname, "skimap.org");
+      assert.match(media, /SkiMap.org archives may not reflect current terrain/);
+      assert.ok(media.includes(`href="${resort.resort}"`));
+    } else {
+      assert.match(media, /Official trail map/);
+    }
+  }
+});
+
+test("ski photos load local assets and only required credits appear at the bottom", async () => {
+  const allGuides = await Promise.all(resorts.map((r) => read(`guides/ski-resorts/${r.slug}/index.html`)));
+  assert.ok(Object.keys(photos).length >= 10);
+  for (const [key, photo] of Object.entries(photos)) {
+    assert.equal(photo.file, `${key}.webp`);
+    const image = await readFile(new URL(`../assets/images/ski-guides/${photo.file}`, import.meta.url));
+    assert.equal(image.subarray(8, 12).toString(), "WEBP");
+    assert.ok(photo.width > 0 && photo.height > 0 && photo.creator && photo.alt && photo.title);
+    assert.equal(new URL(photo.source).hostname, "commons.wikimedia.org");
+    assert.match(photo.license, /^(CC BY(-SA)? [234]\.\d|CC0|Public domain)$/);
+    if (photo.license !== "Public domain") assert.equal(new URL(photo.licenseUrl).hostname, "creativecommons.org");
+    const photoPages = allGuides.filter((html) => html.includes(`ski-guides/${photo.file}"`));
+    assert.ok(photoPages.length > 0, key);
+    for (const guide of photoPages) {
+      assert.doesNotMatch(guide, /<figcaption class="ski-media-credit"/, key);
+      if (photo.license === "CC0" || photo.license === "Public domain") {
+        assert.ok(!guide.includes(photo.source), key);
+        continue;
+      }
+      const credits = guide.match(/<details class="ski-photo-credits">[\s\S]*?<\/details>/)?.[0];
+      assert.ok(credits && guide.indexOf(credits) > guide.indexOf('id="resort-details"'), key);
+      const credit = [...credits.matchAll(/<li>[\s\S]*?<\/li>/g)]
+        .find(([html]) => html.includes(`href="${photo.source}"`))?.[0];
+      assert.ok(credit?.includes(`href="${photo.licenseUrl}"`) && credit.includes(photo.license) && credit.includes("Resized"), key);
+    }
   }
 });
