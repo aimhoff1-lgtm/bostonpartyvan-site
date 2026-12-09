@@ -35,6 +35,10 @@ test("all directory entries have a sortable road distance and a licensed resort 
   const directory = await read("guides/ski-resorts/index.html");
   const locations = JSON.parse(await read("guides/ski-resorts/resort-locations.json"));
   assert.match(locations._license, /ODbL 1\.0/);
+  const mapCredits = directory.match(/<details class="ski-map-credit">([\s\S]*?)<\/details>/)?.[1];
+  assert.match(mapCredits, /<summary>Map credits &middot; &copy; OpenStreetMap contributors<\/summary>/);
+  assert.match(mapCredits, /href="resort-locations\.json"/);
+  assert.match(mapCredits, /href="https:\/\/opendatacommons\.org\/licenses\/odbl\/1-0\/"/);
   assert.match(directory, /Approximate driving miles from Boston Common/);
   assert.match(directory, /id="ski-map-outline"/);
   assert.match(directory, /value="alphabetical" checked/);
@@ -59,6 +63,25 @@ test("all directory entries have a sortable road distance and a licensed resort 
   }
 });
 
+test("only confirmed BPV lift-ticket offers get a directory badge and details link", async () => {
+  const directory = await read("guides/ski-resorts/index.html");
+  const featured = resorts.filter((resort) => resort.bpvDiscount).map((resort) => resort.slug);
+  assert.ok(featured.includes("pats-peak"));
+  const offers = [...directory.matchAll(/href="\.\/([^/]+)\/index\.html#bpv-exclusive-discounts">Discounts available<\/a>/g)].map((match) => match[1]);
+  assert.deepEqual(offers, featured);
+  for (const resort of resorts) {
+    const html = await read(`guides/ski-resorts/${resort.slug}/index.html`);
+    const section = html.match(/<section [^>]+id="bpv-exclusive-discounts"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert.equal(Boolean(section), Boolean(resort.bpvDiscount), resort.slug);
+    if (section) {
+      assert.match(section, /BPV-Exclusive Discounts/);
+      assert.match(section, /Details on request/);
+      assert.match(section, /trip=ski&amp;service=day-trip&amp;mountain=[^"]+#quote/);
+      assert.doesNotMatch(section, /\$\s*\d|\d+\s*%/);
+    }
+  }
+});
+
 test("the map and list offer the same drive-time limits and keep longer trips available", async () => {
   const directory = await read("guides/ski-resorts/index.html");
   const values = ["90", "150", "210", "all"];
@@ -78,7 +101,10 @@ test("each resort leads with a distinct experience before booking information", 
   for (const resort of resorts) {
     const page = await read(`guides/ski-resorts/${resort.slug}/index.html`);
     const destination = resort.short || resort.name;
-    assert.ok(page.includes(`<h1>Boston to ${destination.replaceAll("&", "&amp;")} Ski Transportation</h1>`), resort.slug);
+    const heading = resort.slug === "wachusett-mountain"
+      ? "Private ski shuttle to Wachusett"
+      : `Boston to ${destination.replaceAll("&", "&amp;")} Ski Transportation`;
+    assert.ok(page.includes(`<h1>${heading}</h1>`), resort.slug);
     const experience = page.match(/<p class="resort-experience">(.*?)<\/p>/)?.[1];
     const finish = page.match(/<p class="resort-finish">(.*?)<\/p>/)?.[1];
     assert.ok(experience && !experiences.has(experience), resort.slug);
@@ -98,6 +124,31 @@ test("each resort leads with a distinct experience before booking information", 
     assert.ok(service.serviceType.includes("Private ski day-trip transportation"));
     assert.ok(service.serviceType.includes("Custom overnight ski van service"));
     assert.ok(page.includes(`rel="canonical" href="${service.url}"`), resort.slug);
+  }
+});
+
+test("Wachusett and group ski landing pages answer distinct searches and link to each other", async () => {
+  const wachusettPath = "guides/ski-resorts/wachusett-mountain/";
+  const groupPath = "guides/boston-ski-trip-transportation/";
+  const wachusett = await read(`${wachusettPath}index.html`);
+  const group = await read(`${groupPath}index.html`);
+  const home = await read("index.html");
+  const sitemap = await read("sitemap.xml");
+  assert.match(wachusett, /<h2>Looking for a bus to Wachusett\?<\/h2>/);
+  assert.match(wachusett, /no individual seats or fixed departures/);
+  assert.match(wachusett, /href="https:\/\/www\.wachusett\.com\/the-mountain\/your-visit\/skitrain\/"/);
+  assert.match(wachusett, /href="\.\.\/\.\.\/boston-ski-trip-transportation\/index\.html">Group ski transportation from Boston/);
+  assert.match(group, /href="\.\.\/ski-resorts\/wachusett-mountain\/index\.html">Private ride to Wachusett Mountain/);
+  assert.match(group, /<h2>Group transportation to ski resorts<\/h2>/);
+  const groupGraph = graph(group);
+  const service = groupGraph.find((node) => node["@type"] === "Service");
+  assert.ok(service.serviceType.includes("Private group transportation to ski resorts"));
+  assert.equal(groupGraph.find((node) => node["@type"] === "WebPage").mainEntity["@id"], service["@id"]);
+  for (const [page, routePath] of [[wachusett, wachusettPath], [group, groupPath]]) {
+    assert.ok(home.includes(`href="${routePath}index.html"`));
+    assert.ok(page.includes(`rel="canonical" href="${site}/${routePath}"`));
+    assert.ok(sitemap.includes(`<loc>${site}/${routePath}</loc>`));
+    assert.match(page, /name="robots" content="index,follow/);
   }
 });
 
@@ -125,15 +176,19 @@ test("every mountain links directly to its official map or a clearly labeled arc
     const map = trailMaps[resort.slug];
     const source = new URL(map.url);
     const media = page.match(/<section class="section winter-guide-intro"[\s\S]*?<\/section>/)?.[0];
-    assert.ok(media?.includes(`href="${map.url.replaceAll("&", "&amp;")}"`), resort.slug);
+    const control = media?.match(/<a class="ski-trail-map-link"[^>]*>[\s\S]*?<\/a>/)?.[0];
+    assert.ok(control?.includes(`href="${map.url.replaceAll("&", "&amp;")}"`), resort.slug);
+    assert.match(control, /<img src="\.\.\/\.\.\/\.\.\/assets\/images\/trail-map\.svg" alt="" width="22" height="22" \/>/);
+    assert.match(control, /<span>Trail Map<\/span>/);
     assert.doesNotMatch(media, /<h2\b|ski-mountain-media/);
     assert.equal(source.protocol, "https:");
     if (map.source === "archive") {
       assert.equal(source.hostname, "skimap.org");
+      assert.match(control, /\(Archive\)/);
       assert.match(media, /SkiMap.org archives may not reflect current terrain/);
       assert.ok(media.includes(`href="${resort.resort}"`));
     } else {
-      assert.match(media, /Official trail map/);
+      assert.doesNotMatch(control, /\(Archive\)/);
     }
   }
 });

@@ -28,7 +28,7 @@ module.exports = {
   ],
   "jiminy-peak": [
     spot("Christiansen's Tavern", "Village Center, Jiminy Peak", "Casual pub food near the ski base. A natural spot to reconvene when the tavern is serving; check the resort's winter schedule first.", "https://www.jiminypeak.com/the-mountain/shopping-dining/winter-dining/"),
-    spot("John Harvard's Brew House", "Country Inn, Jiminy Peak", "A sit-down option in the Country Inn, useful when part of the party is checking in or finishing skiing early.", "https://johnharvards.net/locations/jiminy-peak-ma/"),
+    spot("John Harvard's Restaurant & Brewery", "Country Inn, Jiminy Peak", "A sit-down option in the Country Inn, useful when part of the party is checking in or finishing skiing early.", "https://www.jiminypeak.com/the-mountain/shopping-dining/winter-dining/#:~:text=John%20Harvard%E2%80%99s%20Restaurant"),
     spot("Ye Olde Forge", "Lanesborough, MA", "A classic Berkshire tavern known for wings and a long beer list. The off-mountain option if you want one more stop before heading east.", "https://www.yeoldeforge.com/about-us/")
   ],
   killington: [
@@ -59,7 +59,7 @@ module.exports = {
   okemo: [
     spot("The Loft Tavern", "Clock Tower base, Ludlow, VT", "A go-to slopeside pub for a quick bite after skiing. Specify Clock Tower if the rest of the group is finishing at Jackson Gore.", "https://www.thelofttavern.com/hours"),
     spot("The Killarney", "Ludlow, VT", "An Irish pub in town if you want dinner, a pint and somewhere to sit after the mountain closes.", "https://killarneyludlow.com/contact-location/"),
-    spot("Outer Limits Brewing", "Proctorsville, VT", "A taproom and pizza option east of Ludlow for skiers who would rather make après a separate stop.", "https://www.vermontbrewers.com/breweries/outer-limits-brewing-2")
+    spot("Outer Limits Brewing", "Proctorsville, VT", "A taproom and pizza option east of Ludlow for skiers who would rather make après a separate stop.", "https://wavygrape.wixsite.com/outerlimits/visit")
   ],
   "pico-mountain": [
     spot("Last Run Lounge", "Upstairs at Pico Lodge, Mendon, VT", "A timbered lodge pub with a fireplace. A good last stop when you want everyone back together while you're still at the mountain.", "https://picomountain.com/last-run-lounge"),

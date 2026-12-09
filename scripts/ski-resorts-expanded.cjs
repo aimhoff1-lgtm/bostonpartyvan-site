@@ -60,10 +60,10 @@ module.exports = [
   {
     slug: "magic-mountain", name: "Magic Mountain", town: "Londonderry, VT",
     highlight: "Old-school Vermont steeps and the Black Line Tavern",
-    experience: "Magic is worth pointing the van toward when your crew likes ungroomed snow, narrow lines and the character of a small ski area. The steeper natural terrain is especially condition-dependent; when it fills in, this mountain skis much bigger than it looks from the lodge.",
+    experience: "Magic Mountain has all the makings of a classic Vermont ski day: winding trails, wooded runs, and signature steeps that are especially fun after a fresh snowfall. Split up for a few laps, then meet back at the lodge to swap stories.",
     finish: "A Saturday built around the Black Line Tavern", plan: "The Black Line Tavern has the music-and-dinner energy you'd otherwise drive into town to find. On a different day, check the schedule before making it the whole plan, or head to Londonderry for a quieter meal.",
     source: "https://www.magicmtn.com/about-magic", visit: "The base is at 495 Magic Mountain Access Road. Confirm lift and tavern hours, particularly midweek.",
-    resort: "https://www.magicmtn.com/", booking: "https://www.magicmtn.com/about-magic", channel: "Magic Mountain group sales contact", groups: "Magic lists a group sales contact. Confirm the date and headcount directly rather than assuming a standard group discount."
+    resort: "https://www.magicmtn.com/", booking: "https://www.magicmtn.com/about-magic", channel: "Magic Mountain group sales contact", groups: "Already have your crew together? Ask Magic Mountain Group Sales about group-rate lift tickets in advance. Share your headcount and planned visit so the mountain can confirm ticket options."
   },
   {
     slug: "mohawk-mountain", name: "Mohawk Mountain Ski Area", short: "Mohawk Mountain", town: "Cornwall, CT",

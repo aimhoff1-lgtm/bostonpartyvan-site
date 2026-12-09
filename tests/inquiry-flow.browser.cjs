@@ -284,9 +284,32 @@ async function main() {
         console.log("Winter card links, estimate-to-quote handoff, and guide estimate checked");
       }
 
+      await visit(origin + "/?check=ski-search#winter");
+      await page.getByRole("link", { name: "Group ski transportation", exact: true }).click();
+      await page.getByRole("heading", { name: "Private group rides to the slopes", exact: true }).waitFor();
+      await noOverflow();
+      await page.getByRole("link", { name: "Private ride to Wachusett Mountain", exact: true }).click();
+      await page.getByRole("heading", { name: "Private ski shuttle to Wachusett", exact: true }).waitFor();
+      await noOverflow();
+      await page.getByRole("link", { name: "Request a day-trip quote", exact: true }).click();
+      await page.waitForURL((url) => url.hash === "#quote" && url.searchParams.get("trip") === "ski" &&
+        url.searchParams.get("service") === "day-trip" && url.searchParams.get("mountain") === "Wachusett Mountain, Princeton, MA");
+      assert.equal(await page.locator('#quoteForm [name="eventType"]').inputValue(), "ski");
+
       await visit(origin + "/?check=ski-badge");
       await skiBadge.click();
       await page.waitForURL(/\/guides\/ski-resorts\/(?:index\.html)?$/);
+      const patsPeak = page.locator(".resort-list li").filter({
+        has: page.getByRole("heading", { name: "Pats Peak", exact: true }),
+      });
+      await patsPeak.getByRole("link", { name: "Discounts available", exact: true }).click();
+      await page.waitForURL(/\/pats-peak\/(?:index\.html)?#bpv-exclusive-discounts$/);
+      await page.getByRole("heading", { name: "BPV-Exclusive Discounts", exact: true }).waitFor();
+      await noOverflow();
+      await page.getByRole("link", { name: "Ask about lift-ticket discounts", exact: true }).click();
+      await page.waitForURL((url) => url.hash === "#quote" && url.searchParams.get("trip") === "ski" &&
+        url.searchParams.get("mountain") === "Pats Peak, Henniker, NH");
+
       await visit(origin + "/?check=ski-links#winter");
       await page.getByRole("heading", { name: "Ski trips", exact: true }).getByRole("link").click();
       await page.waitForURL(/\/guides\/ski-resorts\/(?:index\.html)?$/);
@@ -372,7 +395,9 @@ async function main() {
       await page.goBack();
       await resortDirectory.getByRole("link", { name: "Attitash Mountain Resort", exact: true }).click();
       const mountainMedia = page.locator(".ski-intro-details");
-      assert.equal(await mountainMedia.getByRole("link", { name: "Official trail map" }).getAttribute("href"), "https://www.attitash.com/the-mountain/about-the-mountain/trail-map.aspx");
+      const trailMapLink = mountainMedia.getByRole("link", { name: "Trail Map", exact: true });
+      assert.equal(await trailMapLink.getAttribute("href"), "https://www.attitash.com/the-mountain/about-the-mountain/trail-map.aspx");
+      assert.ok((await trailMapLink.boundingBox()).height >= 44);
       const mountainPhoto = mountainMedia.getByRole("img");
       await mountainPhoto.scrollIntoViewIfNeeded();
       await page.waitForFunction(() => document.querySelector(".ski-intro-photo")?.naturalWidth > 0);

@@ -93,7 +93,7 @@ test("the ski card and ski guide link to the resort directory", async () => {
     assert.ok(skiCard.includes(mountain));
   }
   assert.match(skiGuide, /href="\.\.\/ski-resorts\/index\.html"/);
-  assert.match(skiGuide, /Leave the car keys at home/);
+  assert.match(skiGuide, /Book the whole van for your ski club, office outing, or weekend with friends/);
   assert.match(skiGuide, /<h2>Stay for apr\u00e8s-ski<\/h2>/);
 });
 

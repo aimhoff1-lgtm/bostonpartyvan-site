@@ -207,7 +207,9 @@ const resorts = [
     source: "https://www.patspeak.com/things-to-do/dining/cafeterias/",
     visit: "The ski base is on Flanders Road. Groups booked with the resort check in at the Group Shack near the parking area.",
     resort: "https://www.patspeak.com/the-mountain/cams-media/news-room/", booking: "https://www.patspeak.com/groups-weddings/group-information/", channel: "Pats Peak Group Sales and trip planning",
-    groups: "Standard ski group pricing requires 15 lift tickets on one date. Smaller groups can ask about regular ticket or lesson choices; special event offers have their own rules."
+    groups: "Standard resort group pricing starts at 15 lift tickets on one date. Saturday Night POP is an option for a mixed crew: ski or ride under the lights, try snow tubing, or get beginner pointers. The POP ticket includes rentals.",
+    bookingLinks: [["Saturday Night POP at Pats Peak", "https://www.patspeak.com/plan-your-visit/tickets-passes/pop-tickets/"]],
+    bpvDiscount: "For the 2026-27 season, qualifying BPV groups may be able to get a lift-ticket discount when they ride with us. Details on request. Ask before buying tickets so we can confirm availability and eligibility with the mountain. Group tickets are paid together and picked up by one group coordinator."
   },
   {
     slug: "pleasant-mountain", name: "Pleasant Mountain", town: "Bridgton, ME", edge: true,
@@ -229,7 +231,12 @@ const resorts = [
     source: "https://powderridgepark.com/park-info/frequently-asked-questions/",
     visit: "The base is on Powder Hill Road. Tubing sessions and ski lift tickets are sold separately.",
     resort: "https://powderridgepark.com/", booking: "https://powderridgepark.com/activities/winter-party-package/", channel: "Powder Ridge winter party and group options",
-    groups: "The resort advertises winter party and multiweek programs. Ask Sales about a regular one-day ski outing if neither fits your group."
+    groups: "The resort advertises winter party and multiweek programs. Ask Sales about a regular one-day ski outing if neither fits your group.",
+    summerOuting: {
+      text: "Coming back in summer? Make it a quarry day in nearby Portland, Connecticut, with swimming, zip lines and floating obstacles at Brownstone Adventure Sports Park.",
+      label: "Brownstone group outings",
+      url: "https://brownstonepark.com/group-rates-connecticut-school-field-trips/"
+    }
   },
   {
     slug: "ragged-mountain", name: "Ragged Mountain Resort", short: "Ragged Mountain", town: "Danbury, NH",
@@ -273,7 +280,8 @@ const resorts = [
     source: "https://skibutternut.com/the-mountain/trails-conditions/trail-map-videos",
     visit: "The mountain is on State Road in Great Barrington. The tubing area has separate tickets.",
     resort: "https://skibutternut.com/contact", booking: "https://skibutternut.com/tickets-passes/groups-of-20", channel: "Ski Butternut group order form",
-    groups: "The listed lift-ticket group discount starts at 20, on eligible dates with an advance order and a single payment. For a crowd of 14 or fewer, check regular tickets."
+    groups: "Ski Butternut offers group rates for 20 or more on eligible dates, with an advance order and a single payment. For a van-sized group, buy your tickets directly from Ski Butternut online.",
+    bookingLinks: [["Buy Ski Butternut lift tickets", "https://skibutternut.com/tickets-passes/lift-tickets"]]
   },
   {
     slug: "ski-sundown", name: "Ski Sundown", town: "New Hartford, CT",
@@ -317,7 +325,8 @@ const resorts = [
     source: "https://www.wachusett.com/the-mountain/resort-services/food-beverage/",
     visit: "Wachusett recommends 41 Mile Hill Road in Westminster for GPS; the resort's mailing address is in Princeton.",
     resort: "https://www.wachusett.com/contact-us/", booking: "https://www.wachusett.com/tickets-passes/group-season-passes/group-trips/", channel: "Wachusett Mountain group trips",
-    groups: "Wachusett lists single-visit group trips for parties of 15 or more. Ask about regular dated sessions and any suitable small-group lesson choices for up to 14."
+    groups: "Wachusett's group rates start at 15. For a group of up to 14, buy your lift tickets directly from Wachusett online by midnight the day before to get the mountain's advance price.",
+    bookingLinks: [["Buy Wachusett lift tickets", "https://www.wachusett.com/tickets-passes/lift-tickets/daily-lift-tickets/"]]
   },
   {
     slug: "waterville-valley", name: "Waterville Valley Resort", short: "Waterville Valley", town: "Waterville Valley, NH",

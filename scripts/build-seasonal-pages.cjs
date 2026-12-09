@@ -40,16 +40,20 @@ const pages = [
   {
     slug: "boston-ski-trip-transportation",
     trip: "ski",
-    title: "Ski Day Trips & Overnight Transportation from Boston",
-    heading: "Ski day trips from Boston",
+    title: "Private Group Ski Transportation from Boston",
+    heading: "Private group rides to the slopes",
     short: "Ski & snowboard trips",
-    description: "Private ski day trips and weekend getaways from Boston for up to 14. Bring your ski gear, stay for apr\u00e8s-ski and browse Northeast ski destinations.",
-    intro: "Get the whole crew to the mountain without a caravan. Bring the skis and boards, stay for the last run or dinner, and ride home together in a private Sprinter for up to 14.",
+    description: "Private group transportation from Boston to New England ski resorts. Ride with up to 14 guests, a dedicated driver and room for gear. Day trips and ski weekends.",
+    intro: "From a night under the lights at Wachusett to a weekend in ski country, get up to 14 friends to the slopes in one private Mercedes-Benz Sprinter. We drive from Greater Boston, your gear goes in back, and nobody has to duck out of apr\u00e8s to warm up the car.",
+    serviceType: ["Private group transportation to ski resorts", "Ski day-trip transportation", "Overnight ski van service"],
+    heroLinks: [
+      ["Browse the ski resort map", "../ski-resorts/index.html"],
+      ["Private ride to Wachusett Mountain", "../ski-resorts/wachusett-mountain/index.html"]
+    ],
     sections: [
       { title: "A few turns after work or a whole weekend away", paragraphs: [
         "Some trips start after lunch and end under the lights at Wachusett or Pats Peak. Others are worth an early start: ski above Lake Sunapee, spend a full day at Loon, or stay over in Waterville Valley and get back out the next morning. The van gives your group one ride from Greater Boston and room to make the day your own."
       ], links: [
-        ["Wachusett", "../ski-resorts/wachusett-mountain/index.html"],
         ["Mount Sunapee", "../ski-resorts/mount-sunapee/index.html"],
         ["Waterville Valley", "../ski-resorts/waterville-valley/index.html"]
       ] },
@@ -57,9 +61,9 @@ const pages = [
         "There is plenty of room for skis, snowboards, boots, helmets, and winter bags. The van has 14 passenger seats plus a separate driver seat, with space to plan the load around your group.",
         "Include your passenger count, number of skis or boards, and any overnight luggage in your inquiry. That lets us confirm the full seating and equipment arrangement before the trip, especially when everyone is bringing both sports equipment and weekend bags."
       ] },
-      { id: "mountains", title: "Hit the slopes. Leave the car keys at home.", paragraphs: [
-        "Get up to 14 friends, family members, or coworkers to the mountain in one comfortable private Sprinter. Skis, boards, boots, and overnight bags go in the separate rear cargo area so the cabin stays clear. Stay for apr\u00e8s-ski or a group dinner, then let us handle the ride home.",
-        "Every mountain in our resort directory can be requested as a ski day trip from Boston. Look for the under-two-hour label if you want a shorter ride. Longer routes are also day-trip options; an early pickup leaves more time on the hill."
+      { id: "mountains", title: "Group transportation to ski resorts", paragraphs: [
+        "Book the whole van for your ski club, office outing, or weekend with friends. Pick a Greater Boston meeting spot, a mountain, and a time to head home. Want an extra pickup or dinner on the way back? Put it on the itinerary.",
+        "Take a day trip to any mountain in the directory, from quick Massachusetts runs to longer rides into New Hampshire, Vermont, and Maine. If one day isn't enough, ask about weekend transportation."
       ], links: [
         ["Browse ski mountains from Boston", "../ski-resorts/index.html"]
       ] },
@@ -79,6 +83,7 @@ const pages = [
     faqs: [
       ["Can we bring our own skis and snowboards?", "Yes. There is room for skis, snowboards, boots, and winter bags. Include the full equipment and luggage count with your passenger count so we can confirm the load before booking."],
       ["Is this a shared ski bus?", "No. This is private Sprinter transportation for your group, with up to 14 passenger seats plus your driver. Your pickup, mountain, and return timing are planned around your itinerary."],
+      ["How much does a private group ski trip cost?", "We quote transportation for the whole group based on your route, time, and stops. Lift tickets, rentals, and lodging are separate."],
       ["Can you take us to New Hampshire or Vermont?", "Yes, we consider custom New England mountain routes. Share the resort, pickup area, timing, and any overnight plans for an itinerary-specific quote."],
       ["Are lift tickets and rentals included?", "No. Lift tickets, resort admission, rentals, and lessons are separate. Confirm your arrangements and the mountain's operating dates directly with the resort."],
       ["Can we stay for apr\u00e8s-ski or stop for dinner?", "Yes. Tell us where you want to stop and how long you want to stay so we can include it in your transportation quote. Meals and reservations are separate."],
@@ -150,7 +155,8 @@ async function main() {
       ? `<a class="btn btn-ghost" href="${estimate}">Get an estimate</a>`
       : '<a class="btn btn-ghost" href="../../index.html#services">View Trip Options</a>';
     const schema = { "@context": "https://schema.org", "@graph": [
-      { "@type": "Service", "@id": `${url}#service`, name: page.title, url, description: page.description, serviceType: "Private driver-included group transportation", provider: { "@id": `${site}/#business` }, areaServed: ["Greater Boston", "Massachusetts", "New England"], image: `${site}/assets/images/van-2026/sprinter-front-exterior.webp` },
+      ...(page.serviceType ? [{ "@type": "WebPage", "@id": `${url}#page`, url, name: page.title, description: page.description, mainEntity: { "@id": `${url}#service` } }] : []),
+      { "@type": "Service", "@id": `${url}#service`, name: page.title, url, description: page.description, serviceType: page.serviceType || "Private driver-included group transportation", provider: { "@id": `${site}/#business` }, areaServed: ["Greater Boston", "Massachusetts", "New England"], image: `${site}/assets/images/van-2026/sprinter-front-exterior.webp` },
       { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Boston Party Van", item: `${site}/` }, { "@type": "ListItem", position: 2, name: page.short, item: url }] },
       { "@type": "FAQPage", mainEntity: page.faqs.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) }
     ] };
@@ -201,7 +207,7 @@ async function main() {
         <p class="eyebrow">Boston Party Van</p>
         <h1>${escape(page.heading)}</h1>
         <p>${escape(page.intro)}</p>
-        <div class="hero-actions"><a class="btn btn-primary" href="${quote}">Request a Quote</a>${introSecondary}</div>
+        <div class="hero-actions"><a class="btn btn-primary" href="${quote}">Request a Quote</a>${introSecondary}</div>${page.heroLinks ? `\n        <p>${page.heroLinks.map(([label, href]) => `<a href="${escape(href)}">${escape(label)}</a>`).join(" &middot; ")}</p>` : ""}
         <p class="holiday-availability"><strong>Now accepting inquiries.</strong> Availability confirmed before booking. Closed Dec 25-Jan 4.</p>
     </section>
     ${sections}

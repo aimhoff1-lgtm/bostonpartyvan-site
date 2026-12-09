@@ -61,7 +61,32 @@
 .ski-resorts .ski-trail-map a {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
+}
+
+.ski-resorts .section:not(.hero) .ski-trail-map-link {
+  gap: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid rgba(var(--brand-blue-rgb), 0.45);
+  border-radius: 6px;
+  background: rgba(var(--brand-blue-rgb), 0.08);
+  color: var(--brand-sky);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ski-resorts .section:not(.hero) .ski-trail-map-link:hover {
+  border-color: var(--brand-sky);
+  background: rgba(var(--brand-blue-rgb), 0.16);
+}
+
+.ski-trail-map-link img {
+  flex: none;
+}
+
+.ski-trail-map-archive {
+  color: var(--text-soft);
+  font-weight: 500;
 }
 
 .ski-resorts .ski-intro-details {
@@ -134,6 +159,15 @@
 
 .ski-resorts .ski-short-drive {
   color: #a7e8d1;
+}
+
+.ski-resorts .ski-discount-link {
+  color: #a7e8d1;
+  font-weight: 700;
+}
+
+.ski-resorts .ski-discount {
+  scroll-margin-top: 8rem;
 }
 
 .ski-resorts .resort-section-head {
@@ -268,6 +302,17 @@
 .ski-resorts .section:not(.hero) .ski-map-credit {
   font-size: 0.76rem;
   max-width: none;
+}
+
+.ski-map-credit summary {
+  width: fit-content;
+  padding-block: 0.35rem;
+  cursor: pointer;
+}
+
+.ski-resorts .section:not(.hero) .ski-map-credit p {
+  margin-top: 0.2rem;
+  font-size: inherit;
 }
 
 #ski-resort-map .leaflet-bar a {

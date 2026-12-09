@@ -14,6 +14,7 @@ const directoryPath = "guides/ski-resorts";
 const directoryUrl = `${site}/${directoryPath}/`;
 const imagePath = "assets/images/van-2026/sprinter-front-exterior.webp";
 const routeUrl = (resort) => `${directoryUrl}${resort.slug}/`;
+const discountSectionId = "bpv-exclusive-discounts";
 
 const escape = (value) => String(value).replace(/[&"<>]/g, (char) => ({
   "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;"
@@ -125,13 +126,13 @@ function directory() {
     }
     return `        <li data-miles="${miles}" data-latitude="${position[0]}" data-longitude="${position[1]}" data-drive-minutes="${minutes}">
           <h3>${link(`./${resort.slug}/index.html`, resort.name)}</h3>
-          <p class="resort-location"><span data-resort-town>${escape(resort.town)}</span> &middot; <span data-drive-miles>About ${miles} mi</span> &middot; <span data-drive-time>${driveTime(minutes)}</span>${shortDriveMinutes[resort.slug] ? ' &middot; <strong class="ski-short-drive" data-short-drive>Under 2 hr drive</strong>' : minutes >= 210 ? " &middot; Overnight recommended" : ""}</p>
+          <p class="resort-location"><span data-resort-town>${escape(resort.town)}</span> &middot; <span data-drive-miles>About ${miles} mi</span> &middot; <span data-drive-time>${driveTime(minutes)}</span>${shortDriveMinutes[resort.slug] ? ' &middot; <strong class="ski-short-drive" data-short-drive>Under 2 hr drive</strong>' : minutes >= 210 ? " &middot; Overnight recommended" : ""}${resort.bpvDiscount ? ` &middot; ${link(`./${resort.slug}/index.html#${discountSectionId}`, "Discounts available", "ski-discount-link")}` : ""}</p>
           <p>${escape(resort.highlight)}.</p>
           <p>${link(resort.booking, resort.channel)}</p>
         </li>`;
   }).join("\n");
   return page({
-    base: "../../", title, description, url: directoryUrl, css: "resorts.css?v=directory-headline",
+    base: "../../", title, description, url: directoryUrl, css: "resorts.css?v=map-credits",
     styles: ["vendor/leaflet.css", "vendor/MarkerCluster.css"],
     scripts: ["vendor/leaflet.js", "vendor/leaflet.markercluster.js", "directory.js?v=drive-time"],
     graph: [
@@ -159,7 +160,10 @@ function directory() {
         <p class="resort-location" data-map-count aria-live="polite" aria-atomic="true">Showing ${resorts.length} of ${resorts.length} resorts</p>
       </fieldset>
       <div id="ski-resort-map" aria-label="Interactive map of ski resorts near Boston"></div>
-      <p class="ski-map-credit">Boundary data: <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html">U.S. Census Bureau</a>. Locations: <a href="https://snowguide.com/data">SnowGuide</a>, OpenSkiData / OpenSkiMap, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Skimap.org, Who's On First and Mapterhorn (<a href="resort-locations.json">location data</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>).</p>
+      <details class="ski-map-credit">
+        <summary>Map credits &middot; &copy; OpenStreetMap contributors</summary>
+        <p>Boundaries: <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html">U.S. Census Bureau</a>. Resort locations: <a href="https://snowguide.com/data">SnowGuide</a>, OpenSkiData / OpenSkiMap, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Skimap.org, Who's On First and Mapterhorn. <a href="resort-locations.json">Location data</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</p>
+      </details>
       <script type="application/json" id="ski-map-outline">${JSON.stringify(outline).replaceAll("<", "\\u003c")}</script>
     </section>
     <section class="section" aria-labelledby="resort-directory-title">
@@ -188,7 +192,7 @@ ${list}
       <h2>Overnight ski trips and weekend van service</h2>
       <p>Want two days on the slopes or a weekend in a mountain town? Ask about round-trip transportation to your hotel or rental, mountain shuttles, or having the van available during specific hours of your stay. Overnight service is quoted for your itinerary; lodging and resort bookings are separate.</p>
       <div class="hero-actions">${link(skiFormLink("../../", "quote", "overnight"), "Ask about overnight ski service", "btn btn-primary")}</div>
-      <p>${link("../boston-ski-trip-transportation/index.html", "See the Boston ski trip guide")}</p>
+      <p>${link("../boston-ski-trip-transportation/index.html", "Group ski transportation from Boston")}</p>
     </section>`
   });
 }
@@ -197,12 +201,16 @@ function route(resort) {
   const base = "../../../";
   const url = routeUrl(resort);
   const destination = resort.short || resort.name;
-  const heading = `Boston to ${destination} Ski Transportation`;
-  const title = `Boston to ${destination} Ski Day Trips & Overnight Rides`;
+  const isWachusett = resort.slug === "wachusett-mountain";
+  const heading = isWachusett ? "Private ski shuttle to Wachusett" : `Boston to ${destination} Ski Transportation`;
+  const title = isWachusett ? "Boston to Wachusett Mountain: Private Ski Shuttle" : `Boston to ${destination} Ski Day Trips & Overnight Rides`;
   const shortDrive = shortDriveMinutes[resort.slug];
-  const description = `Private ski day trips from Boston to ${destination} for up to 14 guests${shortDrive ? ", typically under two hours away" : ""}. Ask about overnight rides and weekend van service.`;
+  const description = isWachusett
+    ? "Looking for a bus to Wachusett from Boston? Book a private Sprinter for up to 14 with a driver, room for skis and boards, and a return ride on your schedule."
+    : `Private ski day trips from Boston to ${destination} for up to 14 guests${shortDrive ? ", typically under two hours away" : ""}. Ask about overnight rides and weekend van service.`;
   const spots = dining[resort.slug];
   const trailMap = trailMaps[resort.slug];
+  const isArchiveMap = trailMap?.source === "archive";
   const mountainPhoto = guidePhotos[resort.slug];
   const resortPhoto = guidePhoto(mountainPhoto, base, "ski-intro-photo");
   if (!trailMap) throw new Error(`Missing trail map link for ${resort.slug}`);
@@ -218,7 +226,7 @@ function route(resort) {
         </li>`;
   }).join("\n");
   return page({
-    base, title, description, url, css: "../resorts.css?v=responsive-photos",
+    base, title, description, url, css: "../resorts.css?v=trail-map",
     graph: [
       { "@type": "WebPage", url, name: title, description, mainEntity: { "@id": `${url}#service` },
         about: { "@type": "Place", name: resort.name, url: resort.resort } },
@@ -233,13 +241,20 @@ function route(resort) {
       <h1>${escape(heading)}</h1>
       <div class="ski-intro-details${resortPhoto ? " has-resort-photo" : ""}">
         <div class="ski-intro-copy">
-          <p class="resort-experience">${escape(resort.experience)}</p>
+          ${isWachusett ? '<p>Ride from Greater Boston to Wachusett Mountain and back in your own Mercedes-Benz Sprinter. Your group of up to 14 gets a dedicated driver, separate space for skis and boards, and a pickup and return that work for everyone.</p>\n          ' : ""}<p class="resort-experience">${escape(resort.experience)}</p>
           <p class="resort-location">About ${mileage[resort.slug]} mi &middot; ${driveTime(driveMinutes[resort.slug])} from Boston Common in light traffic${driveMinutes[resort.slug] >= 210 ? " &middot; Overnight recommended" : ""}</p>
           <div class="hero-actions">${link(skiFormLink(base, "quote", "day-trip", resort), "Request a day-trip quote", "btn btn-primary")}${link(skiFormLink(base, "pricing", "day-trip", resort), "Estimate a day trip", "btn btn-ghost")}${link("#overnight-ski-service", "Overnight options", "btn btn-ghost")}</div>
-          <div class="ski-trail-map">${link(trailMap.url, trailMap.source === "resort" ? "Official trail map" : "Trail map archive")}${trailMap.source === "archive" ? ` ${link(resort.resort, "Resort website")}` : ""}</div>${trailMap.source === "archive" ? '\n          <p class="ski-media-credit">SkiMap.org archives may not reflect current terrain or lifts.</p>' : ""}
+          <div class="ski-trail-map">
+            <a class="ski-trail-map-link" href="${escape(trailMap.url)}"><img src="${base}assets/images/trail-map.svg" alt="" width="22" height="22" /> <span>Trail Map</span>${isArchiveMap ? ' <span class="ski-trail-map-archive">(Archive)</span>' : ""}</a>${isArchiveMap ? ` ${link(resort.resort, "Resort website")}` : ""}
+          </div>${isArchiveMap ? '\n          <p class="ski-media-credit">SkiMap.org archives may not reflect current terrain or lifts.</p>' : ""}
         </div>${resortPhoto ? `\n        ${resortPhoto}` : ""}
       </div>
-    </section>
+    </section>${resort.bpvDiscount ? `
+    <section class="section ski-discount" id="${discountSectionId}" aria-labelledby="ski-discount-title">
+      <h2 id="ski-discount-title">BPV-Exclusive Discounts</h2>
+      <p>${escape(resort.bpvDiscount)}</p>
+      <div class="hero-actions">${link(skiFormLink(base, "quote", "day-trip", resort), "Ask about lift-ticket discounts", "btn btn-primary")}</div>
+    </section>` : ""}
     <section class="section">
       <h2>${escape(resort.finish)}</h2>
       <p class="resort-finish">${escape(resort.plan)}</p>
@@ -251,8 +266,10 @@ ${apres}
       <p>${link(resort.source, `Explore ${destination}`)}</p>
     </section>
     <section class="section">
-      <h2>A ski day trip from Boston</h2>
-      <p>Ride from Greater Boston to ${escape(destination)} and back the same day, with a dedicated driver for up to 14 guests. Skis, boards and bags go in the separate rear cargo area. Build dinner or apr&egrave;s into the ride instead of heading home at last chair.</p>
+      ${isWachusett ? `<h2>Looking for a bus to Wachusett?</h2>
+      <p>Book the whole van for your ski club, office outing or group of friends. Start at home, the office or a Boston-area meeting spot. Ski under the lights or stick around for a round at the Coppertop before we drive you home.</p>
+      <p>We quote the ride for your whole group based on the route, time and stops. There are no individual seats or fixed departures. Traveling solo? See the resort&rsquo;s ${link("https://www.wachusett.com/the-mountain/your-visit/skitrain/", "Ski Train and shuttle information")}.</p>` : `<h2>A ski day trip from Boston</h2>
+      <p>Ride from Greater Boston to ${escape(destination)} and back the same day, with a dedicated driver for up to 14 guests. Skis, boards and bags go in the separate rear cargo area. Build dinner or apr&egrave;s into the ride instead of heading home at last chair.</p>`}
       <figure class="resort-photo"><img src="${base}${imagePath}" alt="Boston Party Van's black Mercedes-Benz Sprinter" loading="lazy" decoding="async" /><figcaption>${link(`${base}photos.html`, "See the Boston Party Van and passenger seating")}</figcaption></figure>
     </section>
     <section class="section" id="overnight-ski-service">
@@ -264,10 +281,14 @@ ${apres}
       <h2>Lift tickets and group bookings</h2>
       <p>${escape(resort.visit)}</p>
       <p>${escape(resort.groups)}</p>
-      <p>${link(resort.booking, resort.channel)}</p>
-      <p>Lift tickets, rentals and lessons are booked separately through the resort. ${link(resort.resort, "Resort visitor information")}</p>
-      <p>${link("../index.html", "Compare more ski resorts near Boston")}</p>${photoCredits([mountainPhoto, ...venues.map((spot) => spot.photo)])}
-    </section>`
+      <p>${[link(resort.booking, resort.channel), ...(resort.bookingLinks || []).map(([label, href]) => link(href, label))].join(" &middot; ")}</p>
+      <p>${resort.bpvDiscount ? "Buying regular tickets, rentals or lessons? Book those directly with the mountain." : "Lift tickets, rentals and lessons are booked separately through the resort."} ${link(resort.resort, "Resort visitor information")}</p>
+      <p>${link("../index.html", "Compare more ski resorts near Boston")}${isWachusett ? ` &middot; ${link("../../boston-ski-trip-transportation/index.html", "Group ski transportation from Boston")}` : ""}</p>${photoCredits([mountainPhoto, ...venues.map((spot) => spot.photo)])}
+    </section>${resort.summerOuting ? `
+    <section class="section" aria-labelledby="summer-outing-title">
+      <h2 id="summer-outing-title">Trade snow for a summer splash</h2>
+      <p>${escape(resort.summerOuting.text)} ${link(resort.summerOuting.url, resort.summerOuting.label)}.</p>
+    </section>` : ""}`
   });
 }
 

@@ -14,7 +14,7 @@ module.exports = {
   "bousquet-mountain": [
     spot("Drifters Bar + Restaurant", "At Bousquet, Pittsfield, MA", "A lodge bar and restaurant for the ski and tubing crowds to meet without moving the van. The mountain's quick-service counter is a separate option for a snack.", "https://bousquetmountain.com/drifters/"),
     spot("District Kitchen & Bar", "West Street, downtown Pittsfield, MA", "A proper downtown dinner with a bar and a seasonal menu. A good change of scene after an afternoon on the hill.", "https://district.kitchen/"),
-    spot("Methuselah Bar & Lounge", "North Street, Pittsfield, MA", "Seasonal cocktails, an organic and biodynamic wine list, and small plates. Pick this for drinks and snacks downtown rather than a big table in the lodge.", "https://www.methbar.com/menu/")
+    spot("Methuselah Bar & Lounge", "North Street, Pittsfield, MA", "Seasonal cocktails, an organic and biodynamic wine list, and small plates. Pick this for drinks and snacks downtown rather than a big table in the lodge.", "https://lovepittsfield.com/venue/methuselah-bar-and-lounge/")
   ],
   "bretton-woods": [
     spot("Switchback Grille", "Rosebrook Lodge, at the gondola summit", "A mountain lunch with Presidential Range views on a clear day. The resort's hours list limited lunch service, so check dining and gondola access together.", "https://www.brettonwoods.com/hours/"),
