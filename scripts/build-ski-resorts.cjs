@@ -218,7 +218,7 @@ function route(resort) {
         </li>`;
   }).join("\n");
   return page({
-    base, title, description, url, css: "../resorts.css?v=photo-credits",
+    base, title, description, url, css: "../resorts.css?v=responsive-photos",
     graph: [
       { "@type": "WebPage", url, name: title, description, mainEntity: { "@id": `${url}#service` },
         about: { "@type": "Place", name: resort.name, url: resort.resort } },

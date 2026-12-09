@@ -65,6 +65,7 @@
 }
 
 .ski-resorts .ski-intro-details {
+  --ski-intro-photo-width: 18rem;
   display: grid;
   align-items: start;
   gap: 0.55rem 1.5rem;
@@ -73,12 +74,6 @@
 
 .ski-resorts .ski-intro-copy > :first-child {
   margin-top: 0;
-}
-
-@media (min-width: 740px) {
-  .ski-resorts .ski-intro-details.has-resort-photo {
-    grid-template-columns: minmax(0, 1fr) 13.5rem;
-  }
 }
 
 .ski-resorts .ski-guide-photo {
@@ -90,8 +85,19 @@
 }
 
 .ski-resorts .ski-intro-photo {
-  max-width: min(100%, 13.5rem);
-  max-height: 10rem;
+  max-width: min(100%, var(--ski-intro-photo-width));
+  max-height: 15rem;
+}
+
+@media (min-width: 740px) {
+  .ski-resorts .ski-intro-details.has-resort-photo {
+    grid-template-columns: minmax(0, 1fr) min(34%, var(--ski-intro-photo-width));
+    max-width: 62.5rem;
+  }
+
+  .ski-resorts .ski-intro-photo {
+    max-height: 17rem;
+  }
 }
 
 .ski-resorts .ski-venue-photo {

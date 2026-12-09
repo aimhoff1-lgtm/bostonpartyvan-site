@@ -74,6 +74,15 @@ async function main() {
       assert.match(await page.locator(".hero").evaluate((el) => getComputedStyle(el).backgroundImage), /boston-skyline-river-dusk/);
       assert.match(await page.locator(".hero h1").evaluate((el) => getComputedStyle(el).fontFamily), /Archivo/);
       assert.equal(await page.locator(".hero h1").textContent(), "Boston Party Van");
+      const skiBadge = page.getByRole("link", { name: "WE DO SKI TRIPS" });
+      assert.ok(await skiBadge.evaluate(el => {
+        const { top, right, bottom, left } = el.getBoundingClientRect();
+        return top >= 0 && right <= innerWidth && bottom <= innerHeight && left >= 0;
+      }));
+      assert.equal(await skiBadge.evaluate(el => getComputedStyle(el).animationName), "hero-ski-pulse");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      assert.equal(await skiBadge.evaluate(el => getComputedStyle(el).animationName), "none");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
       assert.equal(await page.locator("#offers").count(), 0);
       assert.equal(await page.locator("#services #winter .winter-trip").count(), 2);
       await noOverflow();
@@ -228,12 +237,16 @@ async function main() {
         console.log("Winter card links, estimate-to-quote handoff, and guide estimate checked");
       }
 
+      await visit(origin + "/?check=ski-badge");
+      await skiBadge.click();
+      await page.waitForURL(/\/guides\/ski-resorts\/(?:index\.html)?$/);
       await visit(origin + "/?check=ski-links#winter");
       await page.getByRole("heading", { name: "Ski trips", exact: true }).getByRole("link").click();
       await page.waitForURL(/\/guides\/ski-resorts\/(?:index\.html)?$/);
       await page.goBack();
       await page.getByRole("link", { name: "Plan your ski trip", exact: true }).click();
       await page.waitForLoadState("load");
+      await page.addStyleTag({ content: "html { scroll-behavior: auto !important; }" });
       const resortDirectory = page.locator(".resort-list");
       const title = page.getByRole("heading", { level: 1 });
       assert.equal(await title.textContent(), "Pick your mountain. We\u2019ll drive.");
@@ -317,7 +330,8 @@ async function main() {
       await mountainPhoto.scrollIntoViewIfNeeded();
       await page.waitForFunction(() => document.querySelector(".ski-intro-photo")?.naturalWidth > 0);
       const photoBox = await mountainPhoto.boundingBox();
-      assert.ok(photoBox && photoBox.width <= 216 && photoBox.height <= 160, `Expected a compact photo, measured ${photoBox?.width} by ${photoBox?.height}`);
+      assert.ok(photoBox && photoBox.width > 216 && photoBox.width <= 288, `Unexpected landscape photo width: ${photoBox?.width}`);
+      assert.ok(Math.abs(photoBox.width / photoBox.height - 4 / 3) < 0.01);
       assert.equal(await mountainMedia.locator("h2").count(), 0);
       assert.equal(await mountainMedia.locator("figcaption").count(), 0);
       await noOverflow();
@@ -328,6 +342,21 @@ async function main() {
       await credits.getByText("Photo credits", { exact: true }).click();
       assert.equal(await license.isVisible(), true);
       await noOverflow();
+      await page.goBack();
+      await resortDirectory.getByRole("link", { name: "Ski Butternut", exact: true }).click();
+      const portrait = page.locator(".ski-intro-photo");
+      await portrait.scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => document.querySelector(".ski-intro-photo")?.naturalWidth > 0);
+      const portraitBox = await portrait.boundingBox();
+      assert.ok(portraitBox && portraitBox.width >= 150 && portraitBox.height <= (mobile ? 240 : 272), `Unexpected portrait size: ${portraitBox?.width} by ${portraitBox?.height}`);
+      assert.ok(Math.abs(portraitBox.width / portraitBox.height - 2 / 3) < 0.01);
+      if (!mobile) {
+        const actionRows = await page.locator(".ski-intro-copy .hero-actions > a").evaluateAll(links =>
+          new Set(links.map(link => link.getBoundingClientRect().top)).size);
+        assert.equal(actionRows, 1);
+      }
+      await noOverflow();
+      await page.locator(".ski-intro-details").screenshot({ path: path.join(output, `${prefix}ski-butternut-${viewport.width}.png`), animations: "disabled" });
       await page.goBack();
       await resortDirectory.getByRole("link", { name: "Mount Sunapee", exact: true }).click();
       await page.waitForLoadState("load");
