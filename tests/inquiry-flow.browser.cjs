@@ -33,19 +33,23 @@ async function main() {
       const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
       let behavior = "success";
       const payloads = [];
+      const retiredRequests = [];
       await context.addInitScript(() => {
         window.dataLayer = [];
         window.gtag = (...args) => window.dataLayer.push(args);
       });
       await context.route("**/*", async (route) => {
         const url = route.request().url();
-        if (url.startsWith("https://formsubmit.co/ajax/")) {
+        if (url === `${origin}/api/quote-inquiry`) {
           payloads.push(route.request().postDataJSON());
           if (behavior === "failure") return route.fulfill({ status: 503, json: { success: false } });
-          if (behavior === "activation") return route.fulfill({ json: { success: false, message: "Activation required" } });
+          if (behavior === "unconfirmed") return route.fulfill({ status: 504, json: { success: false } });
           return route.fulfill({ json: { success: true } });
         }
-        if (url === `${origin}/api/quote-receipt`) return route.fulfill({ json: { success: true } });
+        if (url === `${origin}/api/quote-receipt` || url.startsWith("https://formsubmit.co/")) {
+          retiredRequests.push(url);
+          return route.abort();
+        }
         if (url === `${origin}/api/maps-config`) return route.fulfill({ json: { enabled: false } });
         if (url.startsWith(origin + "/") || /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url)) return route.continue();
         return route.fulfill({ status: 200, body: "" });
@@ -556,11 +560,11 @@ async function main() {
         window.originalSetTimeout = window.setTimeout;
         window.pendingIntakes = 0;
         window.setTimeout = (callback, delay, ...args) => {
-          if (delay === 20000) window.requestedIntakeTimeout = delay;
-          return window.originalSetTimeout(callback, delay === 20000 ? 250 : delay, ...args);
+          if (delay === 8000) window.requestedIntakeTimeout = delay;
+          return window.originalSetTimeout(callback, delay === 8000 ? 250 : delay, ...args);
         };
         window.fetch = (url, options) => {
-          if (!String(url).startsWith("https://formsubmit.co/ajax/")) return window.originalFetch(url, options);
+          if (url !== "/api/quote-inquiry") return window.originalFetch(url, options);
           window.pendingIntakes++;
           return new Promise((_resolve, reject) => options.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true }));
         };
@@ -568,13 +572,13 @@ async function main() {
       await form.evaluate((el) => { el.requestSubmit(); el.requestSubmit(); });
       await page.waitForFunction(() => document.querySelector("#quoteSuccess").classList.contains("error"));
       assert.equal(await page.evaluate(() => window.pendingIntakes), 1);
-      assert.equal(await page.evaluate(() => window.requestedIntakeTimeout), 20000);
-      assert.match(await page.locator("#quoteSuccess").textContent(), /confirm delivery in time/);
+      assert.equal(await page.evaluate(() => window.requestedIntakeTimeout), 8000);
+      assert.match(await page.locator("#quoteSuccess").textContent(), /confirm delivery/);
       assert.equal(await submit.isDisabled(), false);
       assert.equal(await form.locator('[name="name"]').inputValue(), "Browser Test");
       await page.evaluate(() => { window.fetch = window.originalFetch; window.setTimeout = window.originalSetTimeout; });
 
-      for (const mode of ["failure", "activation"]) {
+      for (const mode of ["failure", "unconfirmed"]) {
         behavior = mode;
         await submit.click();
         await page.waitForFunction(() => document.querySelector("#quoteSuccess").classList.contains("error"));
@@ -584,7 +588,6 @@ async function main() {
         assert.equal(await page.evaluate(() => window.dataLayer.filter((event) => event[1] === "generate_lead").length), 0);
       }
       behavior = "success";
-      const receiptRequest = page.waitForRequest(`${origin}/api/quote-receipt`);
       await submit.click();
       await page.waitForFunction(() => document.querySelector("#quoteSuccess").classList.contains("success"));
       assert.match(await page.locator("#quoteSuccess").textContent(), /by email/);
@@ -594,17 +597,11 @@ async function main() {
       const inquiry = payloads.at(-1);
       assert.equal(inquiry.Name, "Browser Test");
       assert.equal(inquiry.Email, "browser-test@example.com");
-      assert.equal(inquiry._replyto, inquiry.Email);
+      assert.equal(inquiry._replyto, undefined);
       assert.equal(inquiry["Trip type"], alternateDropoff ? "Custom Trip" : "Ski Trip");
       assert.equal(inquiry["Event date"], "Thursday, December 10, 2026");
       assert.equal(inquiry.Direction, undefined);
       assert.equal(inquiry["Guest count"], "12");
-      const receipt = (await receiptRequest).postDataJSON();
-      assert.equal(receipt.eventType, alternateDropoff ? "other" : "ski");
-      assert.equal(receipt.eventTypeLabel, alternateDropoff ? "Custom Trip" : "Ski Trip");
-      assert.match(receipt.ownerPlan.id, /^[a-f0-9-]{36}$/);
-      assert.equal(receipt.ownerPlan.date, "2026-12-10");
-      assert.equal(receipt.ownerPlan.dropoff, inquiry["Final drop-off"]);
       assert.equal(inquiry.ownerPlan, undefined);
       if (alternateDropoff) {
         assert.equal(inquiry["Pickup location"], "33 Arch Street, Boston MA");
@@ -615,12 +612,6 @@ async function main() {
         assert.equal(inquiry["Drop-off time"], "7:30 PM");
         assert.equal(inquiry["Final drop-off"], "445 Hanover St, Boston MA");
         assert.equal(inquiry["Stop 2"], "td garden | 0 min at stop");
-        assert.deepEqual(receipt.ownerPlan.stops, [
-          { location: "214 Charles St, Boston, MA", minutes: 75, main: true, eventStart: "17:15" },
-          { location: "td garden", minutes: 0, main: false, eventStart: "" },
-        ]);
-        assert.equal(receipt.ownerPlan.pickupTime, "15:45");
-        assert.equal(receipt.ownerPlan.dropoffTime, "19:30");
         assert.deepEqual(Object.keys(inquiry).filter((key) => key.startsWith("Stop ")), ["Stop 1 (main venue)", "Stop 2"]);
         assert.equal(await form.locator("[data-stop]").count(), 0);
       } else if (sameAsPickup) {
@@ -628,8 +619,6 @@ async function main() {
         assert.equal(inquiry["Stop 1"], "Wachusett Mountain");
         assert.equal(inquiry["Final drop-off"], "Somerville");
         assert.equal(inquiry["Same as pickup location"], "Yes");
-        assert.equal(receipt.tripDirection, "roundTrip");
-        assert.equal(receipt.ownerPlan.stops[0].minutes, null);
       } else {
         assert.equal(inquiry["Pickup location"], "Somerville");
         assert.equal(inquiry["Final drop-off"], "Wachusett Mountain");
@@ -643,6 +632,7 @@ async function main() {
       assert.equal(events.filter((event) => event[1] === "quote_form_error").length, 3);
       assert.ok(!JSON.stringify(events).includes("browser-test@example.com"));
       assert.ok(!JSON.stringify(events).includes("Browser Test"));
+      assert.deepEqual(retiredRequests, []);
 
       await visit(origin + "/guides/boston-sporting-event-transportation/");
       assert.equal(await page.locator("#gillette-transportation").count(), 1);

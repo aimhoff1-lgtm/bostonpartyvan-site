@@ -165,11 +165,8 @@ async function run(browser, viewport, enabled) {
     let mapsLoads = 0;
     await context.route("**/*", async (route) => {
       const url = new URL(route.request().url());
-      if (url.hostname === "formsubmit.co" && route.request().method() === "POST") {
+      if (url.origin === origin && url.pathname === "/api/quote-inquiry" && route.request().method() === "POST") {
         intakes.push(route.request().postDataJSON());
-        return route.fulfill({ json: { success: true } });
-      }
-      if (url.origin === origin && url.pathname === "/api/quote-receipt") {
         return route.fulfill({ json: { success: true } });
       }
       if (url.hostname === "maps.googleapis.com" && url.pathname === "/maps/api/js") {

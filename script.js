@@ -1462,9 +1462,8 @@ if (quoteForm && mobileQuoteBar && "IntersectionObserver" in window) {
     mobileQuoteBar.classList.toggle("is-hidden", entry.isIntersecting);
   }).observe(quoteForm);
 }
-const INTAKE_ENDPOINT =
-  "https://formsubmit.co/ajax/902c76a22ec98900ac487ed64bc69c35";
-const QUOTE_RECEIPT_ENDPOINT = "/api/quote-receipt";
+const INTAKE_ENDPOINT = "/api/quote-inquiry";
+const QUOTE_INQUIRY_TIMEOUT_MS = 8000;
 const ATTRIBUTION_STORAGE_KEY = "bpv_attribution_v1";
 const TRACKED_ATTRIBUTION_KEYS = [
   "utm_source",
@@ -1629,7 +1628,6 @@ function populateAttributionFields(form, attribution) {
 const initialAttribution = buildAttributionSnapshot();
 
 function buildIntakePayload(data) {
-  const name = data.get("name") || "New Lead";
   const eventType = data.get("eventType") || "";
   const eventTypeLabels = {
     ...WINTER_TRIP_LABELS,
@@ -1781,87 +1779,7 @@ function buildIntakePayload(data) {
     data.get("gclid") || data.get("gbraid") || data.get("wbraid")
   );
 
-  return {
-    ...payload,
-    _subject: `New Quote Request - ${name} - ${eventTypeLabel}`,
-    _template: "table",
-    _captcha: "false",
-    _cc: "bostonpartyvan@gmail.com",
-    _replyto: data.get("email") || "",
-  };
-}
-
-function buildQuoteReceiptData(data) {
-  const eventType = normalizeValue(data.get("eventType"));
-  const eventTypeLabels = {
-    ...WINTER_TRIP_LABELS,
-    airport: "Airport Transfer",
-    sports: "Sporting Event / Game Day",
-    wedding: "Wedding",
-    birthday: "Birthday Celebration",
-    nightlife: "Night Out",
-    family: "Family Outing / Field Trip",
-    golf: "Golf Outing",
-    cape: "Cape Cod Trip",
-    islandferry: "Island Ferry Transfer",
-    whitemountains: "New England Mountain / Fall Foliage",
-    bach: "Bachelor/Bachelorette",
-    barcrawl: "Boston Bar Crawl",
-    local: "Local Day Route",
-    concert: "Concert Night",
-    corporate: "Corporate Outing",
-    shuttlehire: "Shuttle Van Service / Hire",
-    other: "Custom Trip",
-  };
-
-  return {
-    name: normalizeValue(data.get("name")),
-    email: normalizeValue(data.get("email")),
-    eventType,
-    eventTypeLabel: eventTypeLabels[eventType] || "Custom Trip",
-    tripDirection: returnsToPickup(data) ? "roundTrip" : "oneWay",
-    sportsVenue: normalizeValue(data.get("sportsVenue")),
-    contactPreference: normalizeValue(data.get("contactPreference")),
-  };
-}
-
-function buildOwnerQuotePlan(data) {
-  const stops = readTripStops(data);
-  const stays = data.getAll("stopStay");
-  return {
-    id: crypto.randomUUID(),
-    date: data.get("pickupDate") || "",
-    pickup: normalizeValue(data.get("pickup")).slice(0, 181),
-    dropoff: readFinalDropoff(data, stops).slice(0, 181),
-    stops: stops.slice(0, 12).map(({ location, stay, stayProvided, main, eventStart }) => ({
-      location: location.slice(0, 181), minutes: stayProvided ? stay : null, main, eventStart,
-    })),
-    tooManyStops: stops.length > 11,
-    pickupTime: data.get("pickupTime") || "",
-    dropoffTime: data.get("destinationDropoffTime") || "",
-    durationHours: Number(data.get("durationHours")) || null,
-    services: data.getAll("customServices"),
-    unlocatedStop: data.getAll("stopLocation").some((location, index) =>
-      !String(location).trim() && Number(stays[index]) > 0),
-  };
-}
-
-async function sendQuoteReceipt(receipt) {
-  if (window.location.protocol === "file:") return;
-
-  const response = await fetch(QUOTE_RECEIPT_ENDPOINT, {
-    method: "POST",
-    keepalive: true,
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify(receipt),
-  });
-
-  if (!response.ok) {
-    throw new Error("Quote confirmation could not be sent.");
-  }
+  return payload;
 }
 
 function buildLeadEventParams(data) {
@@ -2512,19 +2430,9 @@ if (quoteForm && quoteSuccess) {
       return;
     }
 
-    // Honeypot trap: silently ignore likely bot submissions.
+    // Do not acknowledge delivery if an autofiller populated the spam trap.
     if ((data.get("_honey") || "").toString().trim() !== "") {
-      setQuoteMessage("Thanks! Your request has been received.", "success");
-      quoteForm.reset();
-      hasTrackedQuoteFormStart = false;
-      populateAttributionFields(quoteForm, buildAttributionSnapshot());
-      syncPhoneRequirement();
-      syncCustomServiceDetails();
-      syncQuoteTripFields();
-      syncQuoteSportsPlanAvailability();
-      syncQuoteDateLimits();
-      syncQuoteTimingValidity();
-      clearQuoteTripPrefill();
+      setQuoteMessage("Your request wasn’t sent. Your details are still here. Please use the email link below the form.", "error");
       return;
     }
 
@@ -2537,13 +2445,8 @@ if (quoteForm && quoteSuccess) {
 
       setQuoteMessage("Sending your request...", "sending");
 
-      const payload = buildIntakePayload(data);
-      const receipt = buildQuoteReceiptData(data);
-      if (window.isSecureContext && typeof crypto.randomUUID === "function") {
-        receipt.ownerPlan = buildOwnerQuotePlan(data);
-      }
       const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 20000);
+      const timeout = window.setTimeout(() => controller.abort(), QUOTE_INQUIRY_TIMEOUT_MS);
       let response;
       let result;
       try {
@@ -2553,7 +2456,7 @@ if (quoteForm && quoteSuccess) {
             "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(buildIntakePayload(data)),
           signal: controller.signal,
         });
         result = await response.json().catch((error) => {
@@ -2563,27 +2466,14 @@ if (quoteForm && quoteSuccess) {
       } finally {
         window.clearTimeout(timeout);
       }
-      const message = (result.message || "").toString();
-      const isSuccess = result.success === true || result.success === "true";
-
-      if (!response.ok || !isSuccess) {
-        if (message.toLowerCase().includes("activation")) {
-          setQuoteMessage(
-            "Our inquiry form is temporarily unavailable. Your details are still here. Please email bostonpartyvan@gmail.com with your trip details.",
-            "error"
-          );
-          trackGa4Event("quote_form_error", { form_name: "quote_form", error_type: "intake_unavailable" });
-          return;
-        }
-        throw new Error(result.message || "Submission failed");
+      if (!response.ok || result?.success !== true) {
+        if (response.status === 504) throw new DOMException("Delivery not confirmed", "AbortError");
+        throw new Error("Submission failed");
       }
 
-      sendQuoteReceipt(receipt).catch((error) => {
-        console.error("Quote confirmation email failed", error);
-      });
-
+      const followUp = { text: "by text", call: "by phone", email: "by email" }[data.get("contactPreference")] || "personally";
       setQuoteMessage(
-        `Thanks ${name || "there"}! Your inquiry has been received. Andrew will follow up${receipt.contactPreference ? ` by ${{ text: "text", call: "phone", email: "email" }[receipt.contactPreference] || "your preferred contact method"}` : " personally"} after reviewing your trip. Your reservation is not confirmed yet.`,
+        `Thanks ${name || "there"}! Your inquiry has been received. Andrew will follow up ${followUp} after reviewing your trip. Your reservation is not confirmed yet.`,
         "success"
       );
       trackGa4Event("generate_lead", buildLeadEventParams(data));
@@ -2602,7 +2492,7 @@ if (quoteForm && quoteSuccess) {
       const timedOut = error.name === "AbortError";
       setQuoteMessage(
         timedOut
-          ? "We couldn't confirm delivery in time. Your details are still here. Please email bostonpartyvan@gmail.com before resending so we can check for your inquiry."
+          ? "We couldn't confirm delivery. Your details are still here. Please try again or email bostonpartyvan@gmail.com with your trip details."
           : "We couldn't submit your request. Your details are still here. Please try again or email bostonpartyvan@gmail.com with your trip details.",
         "error"
       );

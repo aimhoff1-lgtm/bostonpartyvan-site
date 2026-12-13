@@ -117,7 +117,7 @@ When ready:
 Run `node --test tests/*.test.mjs` for the pricing, blackout, attribution, and
 content checks. `tests/inquiry-flow.browser.cjs` uses Playwright with installed
 Chrome, starts and closes its own local server, and checks desktop/mobile quote
-flows. All intake/receipt requests and analytics are intercepted; it sends no
+flows. All inquiry requests and analytics are intercepted; it sends no
 customer emails or real conversions. Set `BPV_TEST_ORIGIN` to test production
 with the same interception safeguards.
 
@@ -159,21 +159,16 @@ Empty address fields never open a suggestion list. To turn on live lookup:
    `file://` previews use the manual fallback, since website key restrictions
    require an HTTP(S) referrer.
 
-Location searches, requested driving miles, and complete submitted routes may
-use Google. The site requests only address and routing information, uses no
-live traffic, and leaves manual entry available.
+Location searches and requested driving miles may use Google. The site requests
+only address and routing information, uses no live traffic, and leaves manual
+entry available. Inquiry submission does not look up a route.
 
-### Private Quote Follow-ups
+### Inquiry Email Delivery
 
-FormSubmit remains the inquiry inbox. After it accepts an inquiry, the Worker
-can email an internal estimate and a separate forward-ready quote to
-`bostonpartyvan@gmail.com`. Both use the standard rates in
-`assets/quote-pricing.js`. The existing customer confirmation never includes
-pricing. Incomplete or custom trips produce a private review note instead of a
-dollar range.
-
-To activate, configure the existing `RESEND_API_KEY`, a separate
-`GOOGLE_MAPS_SERVER_KEY` restricted to the Routes API, and
-`QUOTE_FOLLOWUP_ENABLED=true` on the production Worker. Do not use the browser
-key for server lookups. The follow-up rate limit in `wrangler.jsonc` applies
-only to the private email workflow; it does not block inquiry submission.
+The homepage sends one request to `/api/quote-inquiry`. The Worker uses its
+existing `RESEND_API_KEY` and optional `RESEND_FROM_EMAIL` to send one email to
+`bostonpartyvan@gmail.com`. Replies go to the address entered on the form. The
+confirmation on the page requires acceptance by the mail provider, and failures
+leave the customer's entries intact. Retrying the same inquiry uses the same
+mail delivery key to avoid a duplicate. The endpoint rate limit is configured
+in `wrangler.jsonc`; the previous receipt and automated quote emails are off.
